@@ -2843,8 +2843,11 @@ html.light .hero-info::before {
     -webkit-mask-image: none;
     mask-image: none;
   }
+  /* Sized from the viewport so about 2.7 cards always show: on a wide
+     phone a fixed 124px fitted three whole cards and lost the swipe hint.
+     (screen - 18px left padding - 24px for the two gaps) / 2.7 */
   .shelf-reveal {
-    width: 124px;
+    width: clamp(116px, calc((100vw - 18px - 24px) / 2.7), 150px);
   }
   /* no image callout or text selection under a long press */
   .shelf-reveal,
@@ -2887,8 +2890,20 @@ html.light .hero-info::before {
     gap: 10px;
     padding: 14px 18px;
   }
+  /* Opaque on phones, expanded or collapsed: the full-bleed hero sits right
+     under it, and any translucency let its title and buttons read through
+     the header's controls */
+  .vault-header,
+  .vault-header.is-collapsed {
+    background: var(--color-background);
+    border-bottom-color: var(--color-border);
+  }
   .vault-header.is-collapsed {
     padding: 6px 18px;
+  }
+  /* the ghost wall reads stronger between the narrow phone shelves */
+  html.light .qw-track {
+    opacity: 0.06;
   }
   .vault-header-identity {
     flex-direction: column;
