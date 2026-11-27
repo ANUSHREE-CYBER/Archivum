@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { supabase } from '../lib/supabase'
 import { sharpPoster } from '../lib/utils'
@@ -197,7 +198,12 @@ export default function EntryEditModal({ entry, onClose, onSaved, onDeleted }: P
   const metaLine = [entry.year, genres, author].filter(Boolean).join(' · ')
   const shownRating = hoverRating ?? rating
 
-  return (
+  // Portaled to <body>: rendered in place, the modal sits inside <main>'s
+  // view wrapper, a Framer Motion node whose transform makes it a stacking
+  // context — so z-50 only ranks it inside that wrapper, and the phone tab
+  // bar (a sibling of <main>) painted over the scrim. At body level it
+  // outranks the whole page, and the scrim dims the bar too.
+  return createPortal(
     <div
       ref={backdropRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-6"
@@ -403,6 +409,7 @@ export default function EntryEditModal({ entry, onClose, onSaved, onDeleted }: P
           </svg>
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
