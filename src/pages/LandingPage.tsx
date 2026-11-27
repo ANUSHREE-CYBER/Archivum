@@ -100,9 +100,13 @@ const PHONE_HERO_POSTERS = [...HERO_POSTERS]
   .slice(0, 12)
   .map(p => ({ ...p, z: Math.round(p.z * 0.7), width: Math.round(p.width * 0.75) }))
 
-// Camera travel through the hero, desktop / phone
+// Camera travel through the hero, desktop / phone. The phone value is tuned,
+// not scaled: on a narrow screen the perspective throws posters off the sides
+// long before they reach the camera, and at the spec's 1500 the hero was
+// empty by 30%. At 985 the last poster leaves at ~80%, just as the type words
+// start to fade (simulated at 390×844 and confirmed by screenshot).
 const CAMERA_END = 2100
-const PHONE_CAMERA_END = 1500
+const PHONE_CAMERA_END = 985
 
 // Revealed one by one mid fly-through, centred over the scene
 const TYPE_WORDS = ['Films', '·', 'Series', '·', 'K-drama', '·', 'Anime', '·', 'Books', '·', 'Manga', '·', 'Manhwa']
