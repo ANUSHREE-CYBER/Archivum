@@ -5,6 +5,7 @@ import { TYPE_LABELS } from '../lib/typeColors'
 import { readProgress, progressLabel } from '../lib/progress'
 import { sharpPoster } from '../lib/utils'
 import { themeSwapping } from '../lib/theme'
+import { IS_TOUCH } from '../lib/touch'
 
 // Autoplay interval. It runs whether or not the pointer is over the stage —
 // the fill in the active dot shows how long is left — and pauses only while
@@ -79,7 +80,10 @@ function ContinueStage({ entries, onOpen, onBump }: {
       mouse.tx = clamp((e.clientX - r.left) / r.width - 0.5, -1, 1)
       mouse.ty = clamp((e.clientY - r.top) / r.height - 0.5, -1, 1)
     }
-    window.addEventListener('pointermove', onMove, { passive: true })
+    // No mouse parallax on touch devices (a touch tablet still gets this
+    // stage): the fan would lurch to wherever the last tap landed. The scroll
+    // tilt and the float stay.
+    if (!IS_TOUCH) window.addEventListener('pointermove', onMove, { passive: true })
 
     let raf = 0
     let last = performance.now()

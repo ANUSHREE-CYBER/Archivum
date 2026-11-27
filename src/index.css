@@ -2485,6 +2485,41 @@ html.light .tab-bar-btn.is-active {
   border-color: var(--color-accent);
 }
 
+/* ── Lighter motion on touch devices ───────────────────────────────────────
+   Same query as IS_TOUCH in lib/touch.ts. Kept: card reveals (shorter),
+   Continue autoplay and swipes, the theme reveal, the Quiet wall (half the
+   tiles). Dropped: hover tilt + glare and the ring cursor (both already
+   gated on a fine pointer), the poster parallax and the Continue stage's
+   mouse parallax (gated in JS). Added: a press-down on cards. Reduced
+   motion still wins: its rules switch the reveal off entirely. */
+@media (hover: none), (pointer: coarse) {
+  .shelf-reveal {
+    transform: perspective(900px) rotateX(24deg) translateY(40px);
+    transition: opacity 0.6s ease, transform 0.7s cubic-bezier(.2, .8, .2, 1);
+  }
+  /* no parallax, so no need to over-scale the poster for it to drift in */
+  .shelf-poster {
+    transform: none;
+  }
+  /* Tap feedback on the tilt layer: on touch nothing else transforms it
+     (useTilt is off), so it can't collide with the reveal or Framer Motion */
+  .card-tilt {
+    transition: transform 0.15s ease;
+  }
+  .card-tilt:active {
+    transform: scale(0.97);
+  }
+}
+@media (hover: none) and (prefers-reduced-motion: reduce), (pointer: coarse) and (prefers-reduced-motion: reduce) {
+  .shelf-reveal {
+    transform: none;
+    transition: none;
+  }
+  .card-tilt {
+    transition: none;
+  }
+}
+
 /* ── Bottom sheet (BottomSheet) ────────────────────────────────────────────
    z-index 60: above the tab bar (40) and level with nothing else, since the
    sheet is portaled to <body>. Height is content-driven up to 88svh; the

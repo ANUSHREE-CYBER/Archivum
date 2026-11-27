@@ -15,6 +15,7 @@ import ContinueStage from './ContinueStage'
 import ContinueHero from './ContinueHero'
 import BottomSheet from './BottomSheet'
 import { useIsPhone } from '../lib/useIsPhone'
+import { IS_TOUCH } from '../lib/touch'
 import CoverFallback from './CoverFallback'
 import { useTilt } from '../lib/useTilt'
 import { sharpPoster } from '../lib/utils'
@@ -609,9 +610,13 @@ function VaultSection({
 // height, depending on how far its centre is from the middle of the window.
 // One passive scroll listener on <main>, coalesced to one rAF per frame, and
 // only posters actually near the viewport are written.
+//
+// Off on touch devices (with the poster's 1.14 scale, see index.css): on a
+// phone it's a scroll listener working every frame of every swipe for an
+// effect too small to notice at 124px.
 function useShelfParallax(rootRef: React.RefObject<HTMLElement | null>, active: boolean) {
   useEffect(() => {
-    if (!active || REDUCED_MOTION) return
+    if (!active || REDUCED_MOTION || IS_TOUCH) return
     const main = rootRef.current?.closest('main')
     if (!main) return
     let raf = 0

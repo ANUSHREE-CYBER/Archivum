@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 import { themeSwapping } from '../lib/theme'
+import { IS_TOUCH } from '../lib/touch'
 
 // Bundled posters, used when the vault has no poster URLs of its own yet
 // (a brand-new account, or entries that were all added manually).
@@ -11,7 +12,13 @@ const LOCAL_POSTERS = Object.values(
 // 12 columns × 4 rows fill one "half" of the track; the track holds that half
 // twice, so translating by exactly one half lands on an identical frame and
 // the drift loops without a seam.
-const HALF_TILES = 48
+//
+// Touch devices get half the tiles (48 in all, not 96) to decode and keep in
+// the layer. Columns drop to 8 rather than rows to 2: wider tiles keep the
+// track as deep as before (3 rows of 1.5× height vs 4), so the far end of
+// the floor never comes into view as it drifts.
+const HALF_TILES = IS_TOUCH ? 24 : 48
+const COLUMNS = IS_TOUCH ? 8 : 12
 const GAP = 20
 // px per second the floor drifts away from the viewer, plus how much of
 // <main>'s scroll offset is coupled in
@@ -103,7 +110,7 @@ function QuietWallBackground({ posters, scrollRef }: {
           className="qw-track"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
+            gridTemplateColumns: `repeat(${COLUMNS}, minmax(0, 1fr))`,
             gap: GAP,
             willChange: 'transform',
           }}
