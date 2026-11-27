@@ -2393,6 +2393,47 @@ html.light .quick-menu {
   box-shadow: var(--card-shadow);
 }
 
+/* ── Tablets (641–1024px) ───────────────────────────────────────────────────
+   Desktop layout, tighter gutters: 24px → 18px down the page edges, and a
+   little less around the Continue stage, so a 768px-wide screen spends its
+   width on cards rather than margins. */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .app-header {
+    padding: 12px 18px;
+  }
+  .vault-header {
+    padding: 14px 18px;
+  }
+  .vault-header.is-collapsed {
+    padding: 5px 18px;
+  }
+  .add-bar {
+    padding: 16px 18px;
+  }
+  .add-results {
+    padding: 0 18px 18px;
+  }
+  .cont-stage {
+    margin: 8px 18px 28px;
+  }
+  .cont-grid {
+    padding: 28px 24px;
+  }
+  .shelf-heading {
+    padding: 0 18px;
+  }
+  .shelf-row {
+    padding: 14px 18px 20px;
+    scroll-padding: 0 18px;
+  }
+  .record {
+    padding: 28px 18px 64px;
+  }
+  .skeleton-stage {
+    margin: 8px 18px 28px;
+  }
+}
+
 /* ── Phone shell (≤ 640px; same number as useIsPhone) ──────────────────────
    viewport-fit=cover lets the page run under the notch and home indicator,
    so everything that touches a screen edge adds that edge's safe-area
