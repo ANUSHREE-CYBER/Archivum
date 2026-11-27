@@ -330,7 +330,7 @@ export default function StatsDashboard({ userId }: { userId: string }) {
                         <div
                           style={{
                             width: revealed ? `${(c / maxGenre) * 100}%` : '0%',
-                            background: `linear-gradient(90deg, #96555F, ${i === 0 ? '#E4BCC3' : '#C98A93'})`,
+                            background: `linear-gradient(90deg, var(--color-accent-dark), ${i === 0 ? 'var(--color-accent-pale)' : 'var(--color-accent-light)'})`,
                             opacity: 1 - i * 0.07,
                             transitionDelay: `${i * 70}ms`,
                           }}
@@ -380,7 +380,7 @@ export default function StatsDashboard({ userId }: { userId: string }) {
                             title={e.title}
                             style={{
                               zIndex: 10 - i,
-                              background: e.poster_url ? '#0C0C0C' : `linear-gradient(180deg, ${TYPE_DOT_COLORS[e.type] ?? '#6B6660'}55, #0c0c0c)`,
+                              background: e.poster_url ? 'var(--color-surface-deep)' : `linear-gradient(180deg, ${TYPE_DOT_COLORS[e.type] ?? '#6B6660'}55, #0c0c0c)`,
                               transform: open
                                 ? `translateX(${i * 50}px) translateY(-8px) rotate(0deg)`
                                 : `translateX(${i * 4}px) translateY(${-i * 5}px) rotate(${i * 4}deg)`,

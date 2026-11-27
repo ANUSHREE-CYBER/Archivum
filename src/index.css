@@ -23,6 +23,100 @@
   --color-border: #1E1E1E;
 }
 
+/* ── Theme tokens ──────────────────────────────────────────────────────────
+   The rest of the palette, plus html.light's overrides for all of it.
+
+   These live in a plain :root block rather than in @theme on purpose:
+   Tailwind only emits the @theme variables it sees used, and a token that's
+   only ever read through var() inside html.light could be dropped from :root,
+   leaving dark mode with no value at all. Plain custom properties are always
+   emitted.
+
+   html.light (specificity 0,1,1) beats both :root and Tailwind's layered
+   @theme output, so overriding a variable here re-themes every utility and
+   rule that reads it. Nothing else needs to know which theme is on.
+
+   The *-rgb tokens are bare channel lists for the places that need an alpha
+   — rgba(var(--bg-rgb), 0.9) — since a hex variable can't take one without
+   color-mix().
+
+   Some surfaces deliberately stay dark in both themes and keep literal
+   colours: the no-poster cover (.cover-fallback, it's artwork), and anything
+   laid over a poster image (quick pills, type dots, progress tracks). */
+:root {
+  --color-surface-menu: #161616;
+  --color-surface-deep: #0C0C0C;
+  --color-surface-focus: #151515;
+  --color-border-hover: #3A3A3A;
+  --color-border-strong: #2A2A2A;
+  --color-border-subtle: #242424;
+  --color-text-warm: #D8D2CA;
+  --color-text-faint: #6B6660;
+  /* accent used as text (titles, links, %). Split from --color-accent-light,
+     which is a hover fill: in light mode the fill stays pale but text has to
+     go dark to stay readable on paper. */
+  --color-accent-text: #C98A93;
+  --color-on-accent: #080808;
+  --color-accent-tint: rgba(183, 110, 121, 0.12);
+
+  --bg-rgb: 8, 8, 8;
+  --surface-rgb: 17, 17, 17;
+  --text-rgb: 242, 239, 233;
+  --accent-rgb: 183, 110, 121;
+  --accent-pale-rgb: 228, 188, 195;
+  /* light-on-dark hairlines and highlights; dark-on-light in light mode */
+  --edge-rgb: 255, 255, 255;
+  --shadow-rgb: 0, 0, 0;
+
+  --metal-gradient: linear-gradient(95deg, #E4BCC3 0%, #96555F 65%, #B76E79 100%);
+  --sheen-gradient: linear-gradient(100deg, #E4BCC3 0%, #96555F 30%, #B76E79 42%, #FFF1F4 50%, #B76E79 58%, #96555F 70%, #E4BCC3 100%);
+  --glass-modal-bg: rgba(17, 17, 17, 0.85);
+  --glass-modal-border: rgba(255, 255, 255, 0.08);
+  --modal-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9);
+  /* page scrim behind modals — a plain tint, never a backdrop-filter */
+  --scrim: rgba(0, 0, 0, 0.4);
+}
+
+/* Warm paper. Status badge and type-dot colours are not here: they mean the
+   same thing in both themes. */
+html.light {
+  --color-background: #F3EDE4;
+  --color-surface: #FBF8F3;
+  --color-surface-menu: #FFFFFF;
+  --color-surface-deep: #EDE5DA;
+  --color-surface-focus: #FFFFFF;
+  --color-border: #E0D5C7;
+  --color-border-hover: #CDBFAE;
+  --color-border-strong: #D6C9B8;
+  --color-border-subtle: #E6DCCF;
+  --color-text: #1E1A17;
+  --color-text-warm: #3A332E;
+  --color-text-muted: #6E655D;
+  --color-text-faint: #8C8279;
+  --color-accent: #9A4E5A;
+  --color-accent-light: #C98A93;
+  --color-accent-dark: #7E3D48;
+  --color-accent-pale: #7E3D48;
+  --color-accent-text: #7E3D48;
+  --color-on-accent: #FBF8F3;
+  --color-accent-tint: #F2DFE1;
+
+  --bg-rgb: 243, 237, 228;
+  --surface-rgb: 251, 248, 243;
+  --text-rgb: 30, 26, 23;
+  --accent-rgb: 154, 78, 90;
+  --accent-pale-rgb: 154, 78, 90;
+  --edge-rgb: 60, 40, 30;
+  --shadow-rgb: 60, 40, 30;
+
+  --metal-gradient: linear-gradient(95deg, #7E3D48 0%, #B76E79 55%, #7E3D48 100%);
+  --sheen-gradient: linear-gradient(100deg, #7E3D48 0%, #9A4E5A 30%, #B76E79 42%, #D9A3AC 50%, #B76E79 58%, #9A4E5A 70%, #7E3D48 100%);
+  --glass-modal-bg: rgba(251, 248, 243, 0.9);
+  --glass-modal-border: rgba(60, 40, 30, 0.1);
+  --modal-shadow: 0 40px 90px -30px rgba(60, 40, 30, 0.45);
+  --scrim: rgba(60, 40, 30, 0.25);
+}
+
 @layer base {
   *, *::before, *::after {
     box-sizing: border-box;
@@ -34,8 +128,8 @@
 
   body {
     margin: 0;
-    background-color: #080808;
-    color: #F2EFE9;
+    background-color: var(--color-background);
+    color: var(--color-text);
     font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -46,7 +140,7 @@
    Quiet wall backdrop (z-index: -1) is guaranteed to paint behind the static
    header/main/footer content without needing to touch those elements. */
 .vault-page {
-  background-color: #080808;
+  background-color: var(--color-background);
   position: relative;
   z-index: 0;
   overflow: hidden;
@@ -68,7 +162,7 @@
      drifts every frame, and a blurred backdrop has to be recomputed whenever
      what's behind it changes — a constant GPU cost for a blur that's
      invisible over the wall's near-black top edge anyway. */
-  background: rgba(8, 8, 8, 0.85);
+  background: rgba(var(--bg-rgb), 0.85);
 }
 .app-header::after {
   content: '';
@@ -77,7 +171,7 @@
   right: 0;
   bottom: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent 0%, #1E1E1E 15%, rgba(183, 110, 121, 0.55) 50%, #1E1E1E 85%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, var(--color-border) 15%, rgba(var(--accent-rgb), 0.55) 50%, var(--color-border) 85%, transparent 100%);
   pointer-events: none;
 }
 .app-header-left {
@@ -96,7 +190,7 @@
   letter-spacing: 0.087em;
   line-height: 1;
   white-space: nowrap;
-  background: linear-gradient(100deg, #E4BCC3 0%, #96555F 30%, #B76E79 42%, #FFF1F4 50%, #B76E79 58%, #96555F 70%, #E4BCC3 100%);
+  background: var(--sheen-gradient);
   background-size: 300% 100%;
   background-position: 100% 0;
   -webkit-background-clip: text;
@@ -116,8 +210,8 @@
   position: relative;
   display: flex;
   padding: 4px;
-  background: rgba(17, 17, 17, 0.7);
-  border: 1px solid #1E1E1E;
+  background: rgba(var(--surface-rgb), 0.7);
+  border: 1px solid var(--color-border);
   border-radius: 10px;
 }
 .view-switch-indicator {
@@ -126,8 +220,8 @@
   bottom: 4px;
   width: 96px;
   border-radius: 7px;
-  background: #B76E79;
-  box-shadow: 0 6px 20px -6px rgba(183, 110, 121, 0.6);
+  background: var(--color-accent);
+  box-shadow: 0 6px 20px -6px rgba(var(--accent-rgb), 0.6);
   transition: left 0.45s cubic-bezier(.2, .8, .2, 1);
 }
 .view-switch-btn {
@@ -146,7 +240,7 @@
 }
 .view-switch-btn.is-active {
   font-weight: 600;
-  color: #080808;
+  color: var(--color-on-accent);
 }
 
 .app-logout {
@@ -195,13 +289,13 @@
    Declared before .is-collapsed so the collapsed (stronger) border still wins
    when both apply. */
 .vault-header.has-drawer {
-  border-bottom-color: rgba(242, 239, 233, 0.06);
+  border-bottom-color: rgba(var(--text-rgb), 0.06);
 }
 .vault-header.is-collapsed {
   padding: 5px 24px;
   /* opaque enough that cards passing underneath don't read through the bar.
      No backdrop-filter, for the same per-frame cost reason as .app-header. */
-  background: rgba(8, 8, 8, 0.94);
+  background: rgba(var(--bg-rgb), 0.94);
   border-bottom-color: var(--color-border);
 }
 
@@ -219,7 +313,7 @@
   letter-spacing: 0.02em;
   color: var(--color-text);
   white-space: nowrap;
-  text-shadow: 0 1px 6px rgba(8, 8, 8, 0.9);
+  text-shadow: 0 1px 6px rgba(var(--bg-rgb), 0.9);
   transition: font-size 0.25s ease;
 }
 .vault-header.is-collapsed .vault-header-title {
@@ -256,16 +350,16 @@
   background: transparent;
   color: var(--color-text-muted);
   font-size: 12px;
-  text-shadow: 0 1px 6px rgba(8, 8, 8, 0.9);
+  text-shadow: 0 1px 6px rgba(var(--bg-rgb), 0.9);
   transition: all 0.2s ease;
 }
 .count-chip:hover {
   color: var(--color-text);
 }
 .count-chip.is-active {
-  border-color: #96555F;
-  background: rgba(183, 110, 121, 0.12);
-  color: #E4BCC3;
+  border-color: var(--color-accent-dark);
+  background: var(--color-accent-tint);
+  color: var(--color-accent-pale);
 }
 .count-chip-dot {
   width: 6px;
@@ -304,13 +398,13 @@
   position: relative;
 }
 .filter-control.is-active .dropdown-trigger {
-  border-color: #96555F;
-  background: rgba(183, 110, 121, 0.12);
-  color: #E4BCC3;
+  border-color: var(--color-accent-dark);
+  background: var(--color-accent-tint);
+  color: var(--color-accent-pale);
 }
 .filter-control.is-active .dropdown-trigger:hover,
 .filter-control.is-active .dropdown-trigger.is-open {
-  border-color: #B76E79;
+  border-color: var(--color-accent);
 }
 .vault-header .vault-header-controls .filter-control .filter-clear {
   position: absolute;
@@ -321,16 +415,16 @@
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: #B76E79;
-  color: #080808;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-size: 10px;
   line-height: 16px;
   text-align: center;
-  box-shadow: 0 0 0 2px #080808;
+  box-shadow: 0 0 0 2px var(--color-background);
   transition: background-color 0.15s ease;
 }
 .vault-header .vault-header-controls .filter-control .filter-clear:hover {
-  background: #C98A93;
+  background: var(--color-accent-light);
 }
 
 /* Outlined controls (Curate, Cancel, the "N selected" chip) share
@@ -343,18 +437,18 @@
   align-items: center;
   gap: 7px;
   padding: 6px 10px;
-  background: #111111;
-  border: 1px solid #1E1E1E;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  color: #F2EFE9;
+  color: var(--color-text);
   font-size: 12px;
   white-space: nowrap;
   transition: border-color 0.15s ease, background-color 0.15s ease,
               padding 0.25s ease, font-size 0.25s ease;
 }
 button.vault-control:hover:not(:disabled) {
-  border-color: #3A3A3A;
-  background: #161616;
+  border-color: var(--color-border-hover);
+  background: var(--color-surface-menu);
 }
 /* the non-interactive "N selected" readout — same shell, quieter text */
 .vault-control.is-readout {
@@ -383,7 +477,7 @@ button.vault-control.is-danger:hover:not(:disabled) {
   border: 1px solid var(--color-accent);
   border-radius: 8px;
   background: var(--color-accent);
-  color: var(--color-background);
+  color: var(--color-on-accent);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -409,8 +503,8 @@ button.vault-control.is-danger:hover:not(:disabled) {
    the header. The panel colour itself (MediaSearch's 0.85 glass) is untouched
    — that recipe is shared with the modals. */
 .vault-drawer {
-  border-top: 1px solid rgba(242, 239, 233, 0.06);
-  box-shadow: inset 0 7px 10px -9px rgba(0, 0, 0, 0.9);
+  border-top: 1px solid rgba(var(--text-rgb), 0.06);
+  box-shadow: inset 0 7px 10px -9px rgba(var(--shadow-rgb), 0.9);
 }
 
 /* ── Add drawer (MediaSearch) ────────────────────────────────────────────
@@ -457,7 +551,7 @@ button.vault-control.is-danger:hover:not(:disabled) {
   color: var(--color-text);
 }
 .add-tab.is-active {
-  color: #E4BCC3;
+  color: var(--color-accent-pale);
 }
 .add-tab-dot {
   width: 6px;
@@ -477,8 +571,8 @@ button.vault-control.is-danger:hover:not(:disabled) {
   height: 2px;
   width: 0;
   border-radius: 2px;
-  background: linear-gradient(90deg, #96555F, #E4BCC3);
-  box-shadow: 0 0 12px rgba(228, 188, 195, 0.5);
+  background: linear-gradient(90deg, var(--color-accent-dark), var(--color-accent-pale));
+  box-shadow: 0 0 12px rgba(var(--accent-pale-rgb), 0.5);
   transition: transform 0.45s cubic-bezier(.2, .8, .2, 1), width 0.45s cubic-bezier(.2, .8, .2, 1);
 }
 
@@ -499,8 +593,8 @@ button.vault-control.is-danger:hover:not(:disabled) {
   width: 100%;
   padding: 11px 44px 11px 38px;
   border-radius: 10px;
-  background: rgba(8, 8, 8, 0.7);
-  border: 1px solid #1E1E1E;
+  background: rgba(var(--bg-rgb), 0.7);
+  border: 1px solid var(--color-border);
   color: var(--color-text);
   font-size: 14px;
   outline: none;
@@ -510,8 +604,8 @@ button.vault-control.is-danger:hover:not(:disabled) {
   color: var(--color-text-muted);
 }
 .add-search-input:focus {
-  border-color: #B76E79;
-  box-shadow: 0 0 0 4px rgba(183, 110, 121, 0.14);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.14);
 }
 .add-search-key {
   position: absolute;
@@ -525,8 +619,8 @@ button.vault-control.is-danger:hover:not(:disabled) {
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-  border: 1px solid #2A2A2A;
-  background: #111111;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--color-text-muted);
@@ -534,16 +628,16 @@ button.vault-control.is-danger:hover:not(:disabled) {
 }
 .add-manual-btn {
   padding: 10px 14px;
-  border: 1px solid #96555F;
+  border: 1px solid var(--color-accent-dark);
   border-radius: 10px;
   background: transparent;
-  color: #C98A93;
+  color: var(--color-accent-text);
   font-size: 13px;
   white-space: nowrap;
   transition: background-color 0.2s ease;
 }
 .add-manual-btn:hover {
-  background: rgba(183, 110, 121, 0.12);
+  background: var(--color-accent-tint);
 }
 
 .add-results {
@@ -558,7 +652,7 @@ button.vault-control.is-danger:hover:not(:disabled) {
   padding: 0;
   border: none;
   background: none;
-  color: #C98A93;
+  color: var(--color-accent-text);
   font-size: 13px;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -571,12 +665,12 @@ button.vault-control.is-danger:hover:not(:disabled) {
   font-size: 11px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: #6B6660;
+  color: var(--color-text-faint);
 }
 .add-results-eyebrow span {
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, #1E1E1E, transparent);
+  background: linear-gradient(90deg, var(--color-border), transparent);
 }
 /* Top padding leaves room for the hovered poster's lift, which the
    horizontal scroll would otherwise clip. */
@@ -589,7 +683,7 @@ button.vault-control.is-danger:hover:not(:disabled) {
   list-style: none;
   /* thin and dark, instead of the OS's bright default bar */
   scrollbar-width: thin;
-  scrollbar-color: #2A2A2A transparent;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 
 @keyframes resultIn {
@@ -614,9 +708,9 @@ button.vault-control.is-danger:hover:not(:disabled) {
   aspect-ratio: 2 / 3;
   border-radius: 10px;
   overflow: hidden;
-  border: 1px solid #1E1E1E;
-  background: #0C0C0C;
-  box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.9);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-deep);
+  box-shadow: 0 18px 36px -18px rgba(var(--shadow-rgb), 0.9);
   transition: transform 0.18s ease-out;
 }
 .search-result-poster img {
@@ -670,25 +764,25 @@ button.vault-control.is-danger:hover:not(:disabled) {
 .search-result-pill {
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid #B76E79;
-  background: #B76E79;
-  color: #080808;
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 button.search-result-pill:hover:not(:disabled) {
-  background: #C98A93;
-  border-color: #C98A93;
+  background: var(--color-accent-light);
+  border-color: var(--color-accent-light);
 }
 button.search-result-pill:disabled {
   opacity: 0.5;
 }
 .search-result-pill.is-owned {
-  border-color: #2A2A2A;
+  border-color: var(--color-border-strong);
   background: transparent;
-  color: #6B6660;
+  color: var(--color-text-faint);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -756,10 +850,10 @@ button.search-result-pill:disabled {
   position: relative;
   margin: 8px 24px 34px;
   border-radius: 18px;
-  border: 1px solid #1E1E1E;
+  border: 1px solid var(--color-border);
   overflow: hidden;
   min-height: 440px;
-  background: rgba(10, 10, 10, 0.6);
+  background: rgba(var(--bg-rgb), 0.6);
 }
 .cont-bg {
   position: absolute;
@@ -773,7 +867,7 @@ button.search-result-pill:disabled {
 .cont-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(8, 8, 8, 0.92) 0%, rgba(8, 8, 8, 0.7) 42%, rgba(8, 8, 8, 0.35) 100%);
+  background: linear-gradient(90deg, rgba(var(--bg-rgb), 0.92) 0%, rgba(var(--bg-rgb), 0.7) 42%, rgba(var(--bg-rgb), 0.35) 100%);
   pointer-events: none;
 }
 .cont-grid {
@@ -805,7 +899,7 @@ button.search-result-pill:disabled {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #B76E79;
+  background: var(--color-accent);
 }
 .cont-title {
   margin: 0;
@@ -831,20 +925,20 @@ button.search-result-pill:disabled {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #D8D2CA;
+  color: var(--color-text-warm);
 }
 .cont-progress-pct {
-  color: #C98A93;
+  color: var(--color-accent-text);
 }
 .cont-progress-track {
   height: 3px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(var(--edge-rgb), 0.12);
   border-radius: 2px;
   overflow: hidden;
 }
 .cont-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, #96555F, #E4BCC3);
+  background: linear-gradient(90deg, var(--color-accent-dark), var(--color-accent-pale));
   transition: width 0.6s cubic-bezier(.2, .8, .2, 1);
 }
 .cont-actions {
@@ -856,26 +950,26 @@ button.search-result-pill:disabled {
 .cont-btn {
   white-space: nowrap;
   padding: 9px 18px;
-  border: 1px solid rgba(242, 239, 233, 0.18);
+  border: 1px solid rgba(var(--text-rgb), 0.18);
   border-radius: 999px;
-  background: rgba(8, 8, 8, 0.4);
+  background: rgba(var(--bg-rgb), 0.4);
   color: var(--color-text);
   font-size: 12px;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 .cont-btn:hover {
-  border-color: #C98A93;
+  border-color: var(--color-accent-light);
 }
 .cont-btn.is-primary {
-  border-color: #B76E79;
-  background: #B76E79;
-  color: #080808;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: 600;
   letter-spacing: 0.04em;
 }
 .cont-btn.is-primary:hover {
-  background: #C98A93;
-  border-color: #C98A93;
+  background: var(--color-accent-light);
+  border-color: var(--color-accent-light);
 }
 .cont-nav {
   display: flex;
@@ -887,9 +981,9 @@ button.search-result-pill:disabled {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: 1px solid rgba(242, 239, 233, 0.16);
-  background: rgba(8, 8, 8, 0.4);
-  color: #D8D2CA;
+  border: 1px solid rgba(var(--text-rgb), 0.16);
+  background: rgba(var(--bg-rgb), 0.4);
+  color: var(--color-text-warm);
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -897,8 +991,8 @@ button.search-result-pill:disabled {
   transition: border-color 0.2s ease, color 0.2s ease;
 }
 .cont-arrow:hover {
-  border-color: #C98A93;
-  color: #E4BCC3;
+  border-color: var(--color-accent-light);
+  color: var(--color-accent-pale);
 }
 .cont-dots {
   display: flex;
@@ -911,18 +1005,18 @@ button.search-result-pill:disabled {
   border: none;
   border-radius: 999px;
   overflow: hidden;
-  background: rgba(242, 239, 233, 0.2);
+  background: rgba(var(--text-rgb), 0.2);
   transition: width 0.4s ease, background-color 0.4s ease;
 }
 .cont-dot.is-active {
   width: 34px;
-  background: rgba(183, 110, 121, 0.35);
+  background: rgba(var(--accent-rgb), 0.35);
 }
 .cont-dot-fill {
   display: block;
   height: 100%;
   width: 0%;
-  background: #E4BCC3;
+  background: var(--color-accent-pale);
   border-radius: 999px;
 }
 
@@ -949,18 +1043,18 @@ button.search-result-pill:disabled {
   aspect-ratio: 2 / 3;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #1E1E1E;
-  background: #0C0C0C;
-  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.9);
-  -webkit-box-reflect: below 10px linear-gradient(transparent 74%, rgba(255, 255, 255, 0.16));
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-deep);
+  box-shadow: 0 30px 60px -24px rgba(var(--shadow-rgb), 0.9);
+  -webkit-box-reflect: below 10px linear-gradient(transparent 74%, rgba(var(--edge-rgb), 0.16));
   transition: transform 0.9s cubic-bezier(.2, .8, .2, 1), opacity 0.6s ease, filter 0.6s ease, box-shadow 0.6s ease;
   outline: none;
 }
 .cont-card.is-front {
-  box-shadow: 0 40px 80px -24px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(183, 110, 121, 0.25);
+  box-shadow: 0 40px 80px -24px rgba(var(--shadow-rgb), 0.95), 0 0 0 1px rgba(var(--accent-rgb), 0.25);
 }
 .cont-card:focus-visible {
-  box-shadow: 0 0 0 2px #C98A93;
+  box-shadow: 0 0 0 2px var(--color-accent-text);
 }
 .cont-card img {
   display: block;
@@ -986,7 +1080,7 @@ button.search-result-pill:disabled {
 }
 .cont-card-bar > div {
   height: 100%;
-  background: #B76E79;
+  background: var(--color-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1016,23 +1110,23 @@ button.search-result-pill:disabled {
   letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--color-text-muted);
-  text-shadow: 0 1px 6px rgba(8, 8, 8, 0.9);
+  text-shadow: 0 1px 6px rgba(var(--bg-rgb), 0.9);
 }
 .shelf-heading-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
-  box-shadow: 0 0 0 2px rgba(8, 8, 8, 0.7);
+  box-shadow: 0 0 0 2px rgba(var(--bg-rgb), 0.7);
 }
 .shelf-heading-count {
-  color: #6B6660;
+  color: var(--color-text-faint);
   letter-spacing: 0.12em;
 }
 .shelf-heading-rule {
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, #1E1E1E, transparent);
+  background: linear-gradient(90deg, var(--color-border), transparent);
 }
 .shelf-row {
   position: relative;
@@ -1149,7 +1243,7 @@ button.search-result-pill:disabled {
 .quick-pill:hover {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: #080808;
+  color: var(--color-on-accent);
 }
 
 .quick-menu {
@@ -1158,23 +1252,23 @@ button.search-result-pill:disabled {
   min-width: 118px;
   padding: 4px;
   border-radius: 8px;
-  border: 1px solid #1E1E1E;
-  background: #111111;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 4px 16px rgba(var(--shadow-rgb), 0.5);
 }
 .quick-menu-item {
   padding: 5px 8px;
   border: none;
   border-radius: 5px;
   background: none;
-  color: #F2EFE9;
+  color: var(--color-text);
   font-size: 11px;
   text-align: left;
   white-space: nowrap;
   transition: background-color 0.12s ease;
 }
 .quick-menu-item:hover {
-  background: rgba(183, 110, 121, 0.15);
+  background: rgba(var(--accent-rgb), 0.15);
 }
 .quick-menu-item.is-current {
   color: var(--color-accent);
@@ -1183,7 +1277,7 @@ button.search-result-pill:disabled {
 
 /* ── Vault modals (EntryEditModal, ManualEntryModal) ───────────────────────
    Glass recipe shared with the Add drawer. The scrim behind them stays a
-   plain rgba(0,0,0,0.4) tint with no backdrop-filter of its own — a blurred
+   plain rgba(var(--shadow-rgb), 0.4) tint with no backdrop-filter of its own — a blurred
    scrim becomes the glass's backdrop root and the frost silently
    disappears. */
 @keyframes modalIn {
@@ -1208,14 +1302,14 @@ button.search-result-pill:disabled {
   overflow-x: hidden;
   overflow-y: auto;
   border-radius: 16px;
-  background: rgba(17, 17, 17, 0.85);
+  background: var(--glass-modal-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9);
+  border: 1px solid var(--glass-modal-border);
+  box-shadow: var(--modal-shadow);
   animation: modalIn 0.45s cubic-bezier(.2, .8, .2, 1);
   scrollbar-width: thin;
-  scrollbar-color: #2A2A2A transparent;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 
 /* × in the top-right corner of every modal (vault modals + landing sign-in).
@@ -1231,19 +1325,19 @@ button.search-result-pill:disabled {
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(var(--edge-rgb), 0.12);
   border-radius: 50%;
-  background: rgba(8, 8, 8, 0.45);
+  background: rgba(var(--bg-rgb), 0.45);
   color: var(--color-text-muted);
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 .modal-close:hover {
-  color: #E4BCC3;
-  border-color: #96555F;
-  background: rgba(183, 110, 121, 0.12);
+  color: var(--color-accent-pale);
+  border-color: var(--color-accent-dark);
+  background: var(--color-accent-tint);
 }
 .modal-close:focus-visible {
-  outline: 2px solid #C98A93;
+  outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
 }
 
@@ -1266,25 +1360,25 @@ button.search-result-pill:disabled {
 }
 .modal-btn {
   padding: 9px 18px;
-  border: 1px solid #1E1E1E;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #111111;
+  background: var(--color-surface);
   color: var(--color-text);
   font-size: 13px;
   transition: border-color 0.15s ease, background-color 0.15s ease, filter 0.15s ease;
 }
 .modal-btn:hover:not(:disabled) {
-  border-color: #3A3A3A;
+  border-color: var(--color-border-hover);
 }
 .modal-btn.is-primary {
-  border-color: #B76E79;
-  background: #B76E79;
-  color: #080808;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: 600;
 }
 .modal-btn.is-primary:hover:not(:disabled) {
-  background: #C98A93;
-  border-color: #C98A93;
+  background: var(--color-accent-light);
+  border-color: var(--color-accent-light);
 }
 .modal-btn.is-danger {
   border-color: var(--color-danger);
@@ -1322,8 +1416,8 @@ button.search-result-pill:disabled {
   aspect-ratio: 2 / 3;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #1E1E1E;
-  box-shadow: -20px 30px 60px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(183, 110, 121, 0.12);
+  border: 1px solid var(--color-border);
+  box-shadow: -20px 30px 60px -20px rgba(var(--shadow-rgb), 0.9), 0 0 0 1px var(--color-accent-tint);
 }
 .detail-modal-poster-frame img {
   display: block;
@@ -1358,7 +1452,7 @@ button.search-result-pill:disabled {
   font-weight: 400;
   font-size: 32px;
   line-height: 1.1;
-  color: #C98A93;
+  color: var(--color-accent-text);
   text-wrap: balance;
 }
 .detail-modal-meta {
@@ -1374,17 +1468,17 @@ button.search-result-pill:disabled {
 .detail-modal-rule > span:not(.detail-modal-diamond) {
   flex: 1;
   height: 1px;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(var(--edge-rgb), 0.09);
 }
 .detail-modal-diamond {
-  color: #B76E79;
+  color: var(--color-accent);
   font-size: 7px;
 }
 .detail-modal-label {
   font-size: 11px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #6B6660;
+  color: var(--color-text-faint);
 }
 .detail-modal-chips {
   display: flex;
@@ -1395,17 +1489,17 @@ button.search-result-pill:disabled {
    colours (set inline from statusColors.ts) and lifts 2px */
 .status-chip {
   padding: 6px 12px;
-  border: 1px solid #2A2A2A;
+  border: 1px solid var(--color-border-strong);
   border-radius: 999px;
   background: transparent;
-  color: #D8D2CA;
+  color: var(--color-text-warm);
   font-size: 12px;
   font-weight: 500;
   transition: transform 0.25s cubic-bezier(.2, .8, .2, 1), background-color 0.2s ease,
               border-color 0.2s ease, color 0.2s ease, box-shadow 0.25s ease;
 }
 .status-chip:hover:not(.is-on) {
-  border-color: #3A3A3A;
+  border-color: var(--color-border-hover);
   color: var(--color-text);
 }
 .status-chip.is-on {
@@ -1421,12 +1515,12 @@ button.search-result-pill:disabled {
   background: none;
   font-size: 20px;
   line-height: 1;
-  color: #2A2A2A;
+  color: var(--color-border-strong);
   transform: scale(0.85);
   transition: color 0.2s ease, transform 0.25s ease;
 }
 .rating-star.is-lit {
-  color: #C98A93;
+  color: var(--color-accent-text);
   transform: scale(1);
 }
 .detail-modal-progress {
@@ -1439,19 +1533,19 @@ button.search-result-pill:disabled {
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #D8D2CA;
+  color: var(--color-text-warm);
 }
 .detail-modal-bump {
   padding: 3px 10px;
-  border: 1px solid #96555F;
+  border: 1px solid var(--color-accent-dark);
   border-radius: 999px;
   background: none;
-  color: #C98A93;
+  color: var(--color-accent-text);
   font-size: 11px;
   transition: background-color 0.2s ease;
 }
 .detail-modal-bump:hover {
-  background: rgba(183, 110, 121, 0.12);
+  background: var(--color-accent-tint);
 }
 .detail-modal-fields {
   display: grid;
@@ -1496,10 +1590,10 @@ button.search-result-pill:disabled {
 }
 .detail-modal-done {
   padding: 9px 20px;
-  border: 1px solid #B76E79;
+  border: 1px solid var(--color-accent);
   border-radius: 999px;
   background: transparent;
-  color: #B76E79;
+  color: var(--color-accent);
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 12px;
   letter-spacing: 0.2em;
@@ -1507,8 +1601,8 @@ button.search-result-pill:disabled {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 .detail-modal-done:hover:not(:disabled) {
-  background: rgba(183, 110, 121, 0.12);
-  color: #C98A93;
+  background: var(--color-accent-tint);
+  color: var(--color-accent-text);
 }
 .detail-modal-confirm {
   display: flex;
@@ -1536,7 +1630,7 @@ button.search-result-pill:disabled {
   font-family: Georgia, 'Times New Roman', serif;
   font-weight: 400;
   font-size: 22px;
-  color: #C98A93;
+  color: var(--color-accent-text);
 }
 .manual-type-chips {
   display: flex;
@@ -1549,20 +1643,20 @@ button.search-result-pill:disabled {
   align-items: center;
   gap: 7px;
   padding: 6px 11px;
-  border: 1px solid #1E1E1E;
+  border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: #111111;
-  color: #D8D2CA;
+  background: var(--color-surface);
+  color: var(--color-text-warm);
   font-size: 12px;
   transition: all 0.2s ease;
 }
 .type-chip:hover:not(.is-on) {
-  border-color: #3A3A3A;
+  border-color: var(--color-border-hover);
 }
 .type-chip.is-on {
-  border-color: #B76E79;
-  background: rgba(183, 110, 121, 0.14);
-  color: #E4BCC3;
+  border-color: var(--color-accent);
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--color-accent-pale);
 }
 .type-chip-dot {
   width: 6px;
@@ -1575,8 +1669,8 @@ button.search-result-pill:disabled {
   width: max-content;
   padding: 3px;
   margin-top: -6px;
-  background: #0C0C0C;
-  border: 1px solid #1E1E1E;
+  background: var(--color-surface-deep);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
 }
 .format-switch-indicator {
@@ -1585,7 +1679,7 @@ button.search-result-pill:disabled {
   bottom: 3px;
   width: 72px;
   border-radius: 6px;
-  background: #B76E79;
+  background: var(--color-accent);
   transition: left 0.35s cubic-bezier(.2, .8, .2, 1);
 }
 .format-switch-btn {
@@ -1597,11 +1691,11 @@ button.search-result-pill:disabled {
   background: transparent;
   font-size: 12px;
   font-weight: 500;
-  color: #D8D2CA;
+  color: var(--color-text-warm);
   transition: color 0.2s ease;
 }
 .format-switch-btn.is-on {
-  color: #080808;
+  color: var(--color-on-accent);
 }
 .manual-modal-pair {
   display: grid;
@@ -1621,9 +1715,9 @@ button.search-result-pill:disabled {
   aspect-ratio: 2 / 3;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #1E1E1E;
-  background: #0C0C0C;
-  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.9);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-deep);
+  box-shadow: 0 30px 60px -24px rgba(var(--shadow-rgb), 0.9);
   transition: transform 0.18s ease-out;
 }
 .manual-preview-card img {
@@ -1646,7 +1740,7 @@ button.search-result-pill:disabled {
   font-size: 10px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: #6B6660;
+  color: var(--color-text-faint);
 }
 
 /* Narrow windows: stack the columns rather than squeezing them */
@@ -1719,12 +1813,12 @@ button.search-result-pill:disabled {
   color: var(--color-text-muted);
 }
 .record-muted {
-  color: #6B6660;
+  color: var(--color-text-faint);
 }
 .record-empty {
   margin: 0;
   font-size: 13px;
-  color: #6B6660;
+  color: var(--color-text-faint);
 }
 .record-error {
   display: flex;
@@ -1748,8 +1842,8 @@ button.search-result-pill:disabled {
   border-radius: 14px;
   /* no backdrop-filter: seven panels re-blurring the drifting wall every
      frame was the Stats page's main cost, for no visible difference */
-  background: rgba(17, 17, 17, 0.82);
-  border: 1px solid #1E1E1E;
+  background: rgba(var(--surface-rgb), 0.82);
+  border: 1px solid var(--color-border);
 }
 .record-reveal {
   opacity: 0;
@@ -1774,7 +1868,7 @@ button.search-result-pill:disabled {
 }
 .record-panel-note {
   font-size: 12px;
-  color: #6B6660;
+  color: var(--color-text-faint);
 }
 
 /* Big numbers */
@@ -1797,7 +1891,7 @@ button.search-result-pill:disabled {
   font-size: 56px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(95deg, #E4BCC3 0%, #96555F 65%, #B76E79 100%);
+  background: var(--metal-gradient);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1810,7 +1904,7 @@ button.search-result-pill:disabled {
   height: 18px;
   border-radius: 999px;
   overflow: hidden;
-  background: #0C0C0C;
+  background: var(--color-surface-deep);
 }
 .record-status-bar > div {
   height: 100%;
@@ -1827,7 +1921,7 @@ button.search-result-pill:disabled {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #D8D2CA;
+  color: var(--color-text-warm);
 }
 .record-legend-dot {
   width: 8px;
@@ -1847,7 +1941,7 @@ button.search-result-pill:disabled {
   align-items: flex-end;
   gap: 12px;
   height: 200px;
-  border-bottom: 1px solid #1E1E1E;
+  border-bottom: 1px solid var(--color-border);
 }
 .record-type-col {
   flex: 1;
@@ -1861,7 +1955,7 @@ button.search-result-pill:disabled {
 }
 .record-type-count {
   font-size: 12px;
-  color: #D8D2CA;
+  color: var(--color-text-warm);
 }
 .record-type-bar {
   width: 100%;
@@ -1899,7 +1993,7 @@ button.search-result-pill:disabled {
   font-size: 12px;
 }
 .record-genre-label {
-  color: #D8D2CA;
+  color: var(--color-text-warm);
   text-align: right;
   white-space: nowrap;
   overflow: hidden;
@@ -1909,7 +2003,7 @@ button.search-result-pill:disabled {
   height: 14px;
   border-radius: 4px;
   overflow: hidden;
-  background: #0C0C0C;
+  background: var(--color-surface-deep);
 }
 .record-genre-track > div {
   height: 100%;
@@ -1933,7 +2027,7 @@ button.search-result-pill:disabled {
   overflow-x: auto;
   padding: 60px 24px 0;
   scrollbar-width: thin;
-  scrollbar-color: #2A2A2A transparent;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 .record-year {
   position: relative;
@@ -1961,8 +2055,8 @@ button.search-result-pill:disabled {
   height: 87px;
   border-radius: 6px;
   overflow: hidden;
-  border: 1px solid #242424;
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.9);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: 0 10px 24px -10px rgba(var(--shadow-rgb), 0.9);
   transition: transform 0.45s cubic-bezier(.2, .8, .2, 1);
 }
 .record-thumb img {
@@ -1975,20 +2069,20 @@ button.search-result-pill:disabled {
   width: 100%;
   height: 1px;
   margin-top: 12px;
-  background: #242424;
+  background: var(--color-border-subtle);
 }
 .record-year-label {
   margin-top: 6px;
   font-size: 12px;
-  color: #D8D2CA;
+  color: var(--color-text-warm);
   transition: color 0.2s ease;
 }
 .record-year.is-open .record-year-label {
-  color: #C98A93;
+  color: var(--color-accent-text);
 }
 .record-year-count {
   font-size: 10px;
-  color: #6B6660;
+  color: var(--color-text-faint);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2025,7 +2119,7 @@ button.search-result-pill:disabled {
 }
 .vault-input:focus {
   border-color: var(--color-accent);
-  background: #151515;
+  background: var(--color-surface-focus);
 }
 
 /* Custom dropdown (Status / Genre filters) — deliberately neutral,
@@ -2035,19 +2129,19 @@ button.search-result-pill:disabled {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  background: #111111;
-  border: 1px solid #1E1E1E;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  color: #F2EFE9;
+  color: var(--color-text);
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .dropdown-trigger:hover,
 .dropdown-trigger.is-open {
-  border-color: #3A3A3A;
-  background: #161616;
+  border-color: var(--color-border-hover);
+  background: var(--color-surface-menu);
 }
 .dropdown-chevron {
-  color: #6B6660;
+  color: var(--color-text-faint);
   transition: transform 0.15s ease;
 }
 
@@ -2067,10 +2161,10 @@ button.search-result-pill:disabled {
   max-height: 280px;
   overflow-y: auto;
   padding: 4px;
-  background: #161616;
-  border: 1px solid #1E1E1E;
+  background: var(--color-surface-menu);
+  border: 1px solid var(--color-border);
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 24px rgba(var(--shadow-rgb), 0.5);
   animation: dropdown-in 0.15s ease;
 }
 .dropdown-option {
@@ -2080,7 +2174,7 @@ button.search-result-pill:disabled {
   gap: 12px;
   padding: 10px 14px;
   border-radius: 6px;
-  color: #F2EFE9;
+  color: var(--color-text);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -2091,8 +2185,8 @@ button.search-result-pill:disabled {
 }
 
 .skeleton-shimmer {
-  background-color: #1E1E1E;
-  background-image: linear-gradient(90deg, transparent, rgba(242, 239, 233, 0.07), transparent);
+  background-color: var(--color-border);
+  background-image: linear-gradient(90deg, transparent, rgba(var(--text-rgb), 0.07), transparent);
   background-repeat: no-repeat;
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.6s ease-in-out infinite;

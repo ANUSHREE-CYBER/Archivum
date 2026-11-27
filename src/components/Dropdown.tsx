@@ -163,9 +163,9 @@ export default function Dropdown({ options, value, onChange, ariaLabel, icon }: 
                 className="dropdown-option cursor-pointer"
                 style={{
                   background: isSelected
-                    ? 'rgba(255, 255, 255, 0.1)'
+                    ? 'rgba(var(--edge-rgb), 0.1)'
                     : i === highlighted
-                      ? 'rgba(255, 255, 255, 0.06)'
+                      ? 'rgba(var(--edge-rgb), 0.06)'
                       : 'transparent',
                 }}
                 onMouseEnter={() => setHighlighted(i)}

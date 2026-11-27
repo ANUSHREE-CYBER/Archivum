@@ -201,7 +201,7 @@ export default function EntryEditModal({ entry, onClose, onSaved, onDeleted }: P
     <div
       ref={backdropRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-6"
-      style={{ background: 'rgba(0,0,0,0.4)' }}
+      style={{ background: 'var(--scrim)' }}
       onClick={e => { if (e.target === backdropRef.current) onClose() }}
     >
       <div

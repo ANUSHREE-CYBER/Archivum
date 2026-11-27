@@ -17,7 +17,7 @@ const StatsDashboard = lazy(() => import('./components/StatsDashboard'))
 
 function StatsFallback() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 360, color: '#6B6660' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 360, color: 'var(--color-text-faint)' }}>
       Loading…
     </div>
   )
@@ -133,7 +133,7 @@ function App() {
           },
         }}
       />
-      <div className="flex h-full flex-col text-[#F2EFE9] vault-page">
+      <div className="flex h-full flex-col text-(--color-text) vault-page">
         <QuietWallBackground posters={backdropPosters} scrollRef={mainRef} />
         <header className="app-header">
           <div className="app-header-left">

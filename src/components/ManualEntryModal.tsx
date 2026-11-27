@@ -110,7 +110,7 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
     <div
       ref={backdropRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-6"
-      style={{ background: 'rgba(0,0,0,0.4)' }}
+      style={{ background: 'var(--scrim)' }}
       onClick={e => { if (e.target === backdropRef.current) onClose() }}
     >
       <div
@@ -160,7 +160,7 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
           {showFormat && (
             <>
               <span className="modal-field-label" id={`${headingId}-format`}>
-                Format <span style={{ color: '#6B6660' }}>(optional — cross-lists into Movies / TV)</span>
+                Format <span style={{ color: 'var(--color-text-faint)' }}>(optional — cross-lists into Movies / TV)</span>
               </span>
               {/* Segmented control: one rose pill slides under the three
                   72px segments (left = 3 + index · 72) */}
@@ -227,7 +227,7 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
           </div>
 
           <label className="modal-field">
-            <span>Genres <span style={{ color: '#6B6660' }}>(comma-separated)</span></span>
+            <span>Genres <span style={{ color: 'var(--color-text-faint)' }}>(comma-separated)</span></span>
             <input
               type="text"
               value={genresInput}

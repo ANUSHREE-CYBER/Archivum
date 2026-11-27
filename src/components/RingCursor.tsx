@@ -71,7 +71,7 @@ function RingCursor() {
       const size = next === 'card' ? 64 : next === 'hover' ? 46 : 34
       ring!.style.width = ring!.style.height = `${size}px`
       ring!.style.margin = `${-size / 2}px 0 0 ${-size / 2}px`
-      ring!.style.backgroundColor = next === 'plain' ? 'transparent' : 'rgba(183,110,121,0.14)'
+      ring!.style.backgroundColor = next === 'plain' ? 'transparent' : 'rgba(var(--accent-rgb), 0.14)'
       label!.style.opacity = next === 'card' ? '1' : '0'
       dot!.style.opacity = visible && next !== 'card' ? '1' : '0'
     }
@@ -135,7 +135,7 @@ function RingCursor() {
           width: 34,
           height: 34,
           margin: '-17px 0 0 -17px',
-          border: '1px solid #B76E79',
+          border: '1px solid var(--color-accent)',
           borderRadius: '50%',
           display: 'flex',
           alignItems: 'center',
@@ -153,7 +153,7 @@ function RingCursor() {
             fontSize: 9,
             letterSpacing: '0.2em',
             textTransform: 'uppercase',
-            color: '#E4BCC3',
+            color: 'var(--color-accent-pale)',
             opacity: 0,
             transition: 'opacity .2s ease',
             // letter-spacing adds trailing space after the last letter; pull
@@ -175,7 +175,7 @@ function RingCursor() {
           height: 5,
           margin: '-2.5px 0 0 -2.5px',
           borderRadius: '50%',
-          background: '#E4BCC3',
+          background: 'var(--color-accent-pale)',
           zIndex: 9999,
           pointerEvents: 'none',
           opacity: 0,

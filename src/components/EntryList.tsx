@@ -154,11 +154,11 @@ function EmptyState() {
       {/* soft dark scrim so the muted text stays readable over the backdrop */}
       <div
         className="flex items-center gap-2.5 rounded-lg px-5 py-3"
-        style={{ background: 'rgba(8,8,8,0.5)' }}
+        style={{ background: 'rgba(var(--bg-rgb), 0.5)' }}
       >
         <p
           className="text-sm text-center"
-          style={{ color: 'var(--color-text-muted)', textShadow: '0 1px 8px rgba(8,8,8,0.8)' }}
+          style={{ color: 'var(--color-text-muted)', textShadow: '0 1px 8px rgba(var(--bg-rgb), 0.8)' }}
         >
           Your vault is empty. Add your first entry.
         </p>
@@ -174,11 +174,11 @@ function FetchErrorState({ message, onRetry }: { message: string; onRetry: () =>
     <div className="flex items-center justify-center px-6" style={{ minHeight: '45vh' }}>
       <div
         className="flex flex-col items-center gap-3 rounded-lg px-6 py-5"
-        style={{ background: 'rgba(8,8,8,0.5)' }}
+        style={{ background: 'rgba(var(--bg-rgb), 0.5)' }}
       >
         <p
           className="text-sm text-center"
-          style={{ color: 'var(--color-danger)', textShadow: '0 1px 8px rgba(8,8,8,0.8)' }}
+          style={{ color: 'var(--color-danger)', textShadow: '0 1px 8px rgba(var(--bg-rgb), 0.8)' }}
         >
           {message}
         </p>
@@ -303,7 +303,7 @@ function EntryCard({ entry, onClick, registerReveal, selectionMode, selected, on
       className="group flex flex-col text-left cursor-pointer w-full overflow-hidden"
       style={{
         background: 'var(--color-surface)',
-        border: `1px solid ${selectionMode && selected ? '#B76E79' : 'var(--color-border)'}`,
+        border: `1px solid ${selectionMode && selected ? 'var(--color-accent)' : 'var(--color-border)'}`,
         borderRadius: 12,
         boxShadow: '0 0 0px 0px rgba(183,110,121,0)',
         opacity: selectionMode && !selected ? 0.75 : 1,
@@ -344,7 +344,7 @@ function EntryCard({ entry, onClick, registerReveal, selectionMode, selected, on
             }}
           >
             {selected && (
-              <span style={{ color: 'var(--color-background)', fontSize: 12, lineHeight: 1, fontWeight: 700 }}>
+              <span style={{ color: 'var(--color-on-accent)', fontSize: 12, lineHeight: 1, fontWeight: 700 }}>
                 ✓
               </span>
             )}
@@ -428,7 +428,7 @@ function EntryCard({ entry, onClick, registerReveal, selectionMode, selected, on
           {entry.rating !== null && (
             <span
               className="text-xs font-medium flex items-center gap-1"
-              style={{ color: 'rgba(183,110,121,0.8)' }}
+              style={{ color: 'rgba(var(--accent-rgb), 0.8)' }}
             >
               <span aria-hidden="true" style={{ fontSize: 10 }}>★</span>
               {entry.rating}
@@ -884,7 +884,7 @@ export default function EntryList({
     const completed  = entries.filter(e => e.status === 'completed').length
     const inProgress = entries.filter(e => e.status === 'in_progress').length
     return [
-      { status: '', color: '#6B6660', count: entries.length, label: `${entries.length} ${entries.length === 1 ? 'title' : 'titles'}` },
+      { status: '', color: 'var(--color-text-faint)', count: entries.length, label: `${entries.length} ${entries.length === 1 ? 'title' : 'titles'}` },
       { status: 'completed', color: STATUS_COLORS.completed, count: completed, label: `${completed} completed` },
       { status: 'in_progress', color: STATUS_COLORS.in_progress, count: inProgress, label: `${inProgress} in progress` },
     ].filter(chip => chip.count > 0)
