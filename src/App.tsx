@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Toaster } from 'sonner'
@@ -9,6 +9,8 @@ import EntryList from './components/EntryList'
 import type { EditableEntry } from './components/EntryEditModal'
 import RingCursor from './components/RingCursor'
 import QuietWallBackground from './components/QuietWallBackground'
+import ThemeToggle from './components/ThemeToggle'
+import type { Theme } from './lib/theme'
 
 // Stats is still loaded on demand: most sessions never open it. Recharts is
 // gone (the charts are plain divs now), so the chunk is small, but keeping
@@ -36,6 +38,9 @@ function App() {
   // Lifted out of EntryList so the backdrop can build its poster wall;
   // EntryList still does the fetching and mutating through the setter
   const [entries, setEntries] = useState<EditableEntry[]>([])
+  // Always opens dark: no localStorage, no prefers-color-scheme. Light lasts
+  // for the visit; a reload or signing out goes back to dark.
+  const [theme, setTheme] = useState<Theme>('dark')
 
   // The backdrop's poster wall is built from the user's own posters
   const backdropPosters = useMemo(
@@ -60,11 +65,23 @@ function App() {
       // Clear stale counts on sign-out so a subsequent login (same or
       // different account) never briefly flashes the previous session's
       // header numbers before the new fetch completes.
-      if (!session) setEntries([])
+      if (!session) {
+        setEntries([])
+        setTheme('dark')
+      }
     })
 
     return () => subscription.unsubscribe()
   }, [])
+
+  // The theme is a class on <html>, so every var() in index.css follows it.
+  // Only ever set while signed in: the landing page is always dark (the
+  // spotlight hero needs the darkness), whatever the state says. A layout
+  // effect, not a plain one, so the class lands in the same commit as the
+  // re-render — ThemeToggle's flushSync relies on that for the snapshot.
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('light', !!session && theme === 'light')
+  }, [session, theme])
 
   // Hysteresis band: collapse on the way down at 96px, expand on the way back
   // up at 40px. setState with an unchanged boolean is a no-op in React, so this
@@ -169,12 +186,15 @@ function App() {
               ))}
             </div>
           </div>
-          <button
-            onClick={() => supabase.auth.signOut()}
-            className="app-logout cursor-pointer"
-          >
-            Log out
-          </button>
+          <div className="app-header-right">
+            <ThemeToggle theme={theme} onChange={setTheme} />
+            <button
+              onClick={() => supabase.auth.signOut()}
+              className="app-logout cursor-pointer"
+            >
+              Log out
+            </button>
+          </div>
         </header>
         {/* <main> is the scroll container (not the window), so the collapse
             threshold is read from here and handed down rather than measured

@@ -128,6 +128,7 @@ function RingCursor() {
       <div
         ref={ringRef}
         aria-hidden="true"
+        className="ring-cursor-ring"
         style={{
           position: 'fixed',
           left: 0,
@@ -167,6 +168,7 @@ function RingCursor() {
       <div
         ref={dotRef}
         aria-hidden="true"
+        className="ring-cursor-dot"
         style={{
           position: 'fixed',
           left: 0,

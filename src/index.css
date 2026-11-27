@@ -243,6 +243,92 @@ html.light {
   color: var(--color-on-accent);
 }
 
+.app-header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Sun/moon theme button. Both icons are always mounted, stacked; the one
+   not in use is turned and shrunk to nothing. The transition is limited to
+   transform + opacity so it can be exempt from the swap's transition kill
+   below — the icon turning *is* part of the switch. */
+.theme-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  transition: border-color 0.2s ease;
+}
+.theme-toggle:hover {
+  border-color: var(--color-accent);
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 2px;
+}
+.theme-toggle-icon {
+  position: absolute;
+  opacity: 1;
+  transform: rotate(0) scale(1);
+  transition-property: opacity, transform;
+  transition-duration: 0.5s;
+  transition-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+.theme-toggle-icon.is-away-cw {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.4);
+}
+.theme-toggle-icon.is-away-ccw {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle-icon { transition: none; }
+}
+
+/* ── Theme swap (View Transitions) ─────────────────────────────────────────
+   ThemeToggle animates a clip-path circle on the new snapshot itself, so the
+   browser's default crossfade is switched off; without mix-blend-mode:
+   normal the two snapshots would blend where they overlap.
+
+   While the swap runs (data-theme-swapping on <html>) CSS transitions are
+   off everywhere except the toggle's icons. Otherwise every hover fade and
+   the vault header's background-color transition would animate the colour
+   change inside the live "new" view, under the circle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-swapping] *:not(.theme-toggle-icon) {
+  transition: none !important;
+}
+/* The cursor gets its own transition layers, painted above the page
+   snapshots. Without that it would be baked into them: frozen in the old
+   one outside the circle, and doubled at the edge. The group has no
+   animation, so it simply follows the live element; the old copy is
+   hidden. */
+.ring-cursor-ring { view-transition-name: ring-cursor-ring; }
+.ring-cursor-dot { view-transition-name: ring-cursor-dot; }
+::view-transition-group(ring-cursor-ring),
+::view-transition-group(ring-cursor-dot),
+::view-transition-new(ring-cursor-ring),
+::view-transition-new(ring-cursor-dot) {
+  animation: none;
+}
+::view-transition-old(ring-cursor-ring),
+::view-transition-old(ring-cursor-dot) {
+  display: none;
+}
+
 .app-logout {
   padding: 6px 0;
   border: none;

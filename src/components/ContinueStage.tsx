@@ -4,6 +4,7 @@ import CoverFallback from './CoverFallback'
 import { TYPE_LABELS } from '../lib/typeColors'
 import { readProgress, progressLabel } from '../lib/progress'
 import { sharpPoster } from '../lib/utils'
+import { themeSwapping } from '../lib/theme'
 
 // Autoplay interval. It runs whether or not the pointer is over the stage —
 // the fill in the active dot shows how long is left — and pauses only while
@@ -87,6 +88,12 @@ function ContinueStage({ entries, onOpen, onBump }: {
       // stall) can't dump seconds of "elapsed" time in one go and skip a card
       const dt = Math.min(t - last, 100)
       last = t
+      // During a theme swap: no clock, no writes — the page is a snapshot
+      // being revealed, and the fan shouldn't move (or repaint) under it
+      if (themeSwapping()) {
+        raf = requestAnimationFrame(tick)
+        return
+      }
 
       if (n > 1 && !document.hidden && !modalOpen()) {
         elapsedRef.current += dt

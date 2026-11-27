@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
+import { themeSwapping } from '../lib/theme'
 
 // Bundled posters, used when the vault has no poster URLs of its own yet
 // (a brand-new account, or entries that were all added manually).
@@ -51,10 +52,12 @@ function QuietWallBackground({ posters, scrollRef }: {
     let paused = 0
     let pausedAt = 0
     function tick(now: number) {
-      // Hold still while a modal is open: the modals' frosted glass has to
-      // re-blur whatever moves behind it, every frame. Time spent paused is
-      // subtracted so the wall resumes where it stopped instead of jumping.
-      if (document.querySelector('[aria-modal="true"]')) {
+      // Hold still while a modal is open (the modals' frosted glass has to
+      // re-blur whatever moves behind it, every frame) and for the 750ms of a
+      // theme swap (so nothing under the reveal's snapshot is repainted).
+      // Time spent paused is subtracted so the wall resumes where it stopped
+      // instead of jumping.
+      if (document.querySelector('[aria-modal="true"]') || themeSwapping()) {
         if (!pausedAt) pausedAt = now
         raf = requestAnimationFrame(tick)
         return
