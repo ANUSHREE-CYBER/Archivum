@@ -11,6 +11,7 @@ import RingCursor from './components/RingCursor'
 import QuietWallBackground from './components/QuietWallBackground'
 import ThemeToggle from './components/ThemeToggle'
 import BottomTabBar from './components/BottomTabBar'
+import BottomSheet from './components/BottomSheet'
 import { useIsPhone } from './lib/useIsPhone'
 import type { Theme } from './lib/theme'
 
@@ -108,11 +109,11 @@ function App() {
     setHeaderCollapsed(false)
   }
 
-  // The phone tab bar's Add. From Stats it goes to the Library first, since
-  // that's where the drawer lives. (Phase 6 swaps the drawer for a sheet.)
+  // The phone tab bar's Add: the Add search opens as a sheet over whichever
+  // view you're on. Same showAdd state as the desktop drawer, so crossing the
+  // breakpoint with it open just moves it between the two.
   function handlePhoneAdd() {
-    if (activeView !== 'library') switchView('library')
-    if (!showAdd) handleToggleAdd()
+    setShowAdd(true)
   }
 
   // The +Add button rides along in the collapsed header, but the drawer it
@@ -254,7 +255,8 @@ function App() {
                 refreshKey={refreshKey}
                 entries={entries}
                 setEntries={setEntries}
-                showAdd={showAdd}
+                // on phones the Add search is a sheet, not the header's drawer
+                showAdd={showAdd && !isPhone}
                 onToggleAdd={handleToggleAdd}
                 collapsed={headerCollapsed}
                 addDrawer={
@@ -262,7 +264,7 @@ function App() {
                      overflow hidden) reads as the panel sliding down from
                      under the header row */
                   <AnimatePresence>
-                    {showAdd && (
+                    {showAdd && !isPhone && (
                       <motion.div
                         key="add-panel"
                         className="vault-drawer"
@@ -310,6 +312,16 @@ function App() {
         </main>
         {!isPhone && footer}
         {isPhone && <BottomTabBar view={activeView} onView={switchView} onAdd={handlePhoneAdd} />}
+        {isPhone && (
+          <BottomSheet open={showAdd} onClose={() => setShowAdd(false)} label="Add to your archive" className="add-sheet-panel">
+            <MediaSearch
+              userId={session.user.id}
+              onSaved={() => setRefreshKey(k => k + 1)}
+              vaultKeys={vaultKeys}
+              variant="sheet"
+            />
+          </BottomSheet>
+        )}
       </div>
     </>
   )

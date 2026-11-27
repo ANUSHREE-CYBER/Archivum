@@ -7,6 +7,8 @@ import { useModalFocus } from '../lib/useModalFocus'
 import { STATUS_COLORS, STATUS_TEXT_COLORS } from '../lib/statusColors'
 import { TYPE_DOT_COLORS, TYPE_LABELS } from '../lib/typeColors'
 import CoverFallback from './CoverFallback'
+import BottomSheet from './BottomSheet'
+import { useIsPhone } from '../lib/useIsPhone'
 
 export const STATUS_OPTIONS = [
   { value: 'plan_to_watch', label: 'Plan to Watch' },
@@ -93,6 +95,21 @@ export default function EntryEditModal({ entry, onClose, onSaved, onDeleted }: P
   const panelRef = useRef<HTMLDivElement>(null)
   const ids = useId()
   useModalFocus(panelRef)
+  const isPhone = useIsPhone()
+
+  // Phones show this as a BottomSheet. Closing has to wait for the sheet to
+  // slide out before the parent unmounts us, so every way of leaving (Done,
+  // Delete, Cancel, scrim, drag, Esc) goes through finish(): on a phone it
+  // closes the sheet and runs the parent callback once the slide is over; on
+  // desktop it runs it straight away, as before.
+  const [sheetOpen, setSheetOpen] = useState(true)
+  const afterExitRef = useRef<() => void>(onClose)
+  function finish(then: () => void) {
+    if (!isPhone) return then()
+    afterExitRef.current = then
+    setSheetOpen(false)
+  }
+  const close = () => finish(onClose)
 
   const { type } = entry
   const isSerial = type === 'tv_show' || type === 'kdrama' || type === 'anime'
@@ -100,13 +117,15 @@ export default function EntryEditModal({ entry, onClose, onSaved, onDeleted }: P
   const isPrint  = type === 'manga'  || type === 'manhwa'
   const author   = typeof meta.author === 'string' ? meta.author : null
 
+  // Esc on desktop; on phones the sheet has its own
   useEffect(() => {
+    if (isPhone) return
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, isPhone])
 
   async function handleSave() {
     if (saving) return
@@ -150,8 +169,11 @@ export default function EntryEditModal({ entry, onClose, onSaved, onDeleted }: P
           toast.success(`Moved ${entry.title} to ${statusLabel(status, entry.type)}`)
         }
       }
-      onSaved({ id: entry.id, status, rating, metadata: updatedMetadata })
-      onClose()
+      const updated = { id: entry.id, status, rating, metadata: updatedMetadata }
+      finish(() => {
+        onSaved(updated)
+        onClose()
+      })
     }
   }
 
@@ -168,8 +190,10 @@ export default function EntryEditModal({ entry, onClose, onSaved, onDeleted }: P
       toast.error(err.message, { style: { border: '1px solid var(--color-danger)' } })
     } else {
       toast.success(`Deleted ${entry.title}`)
-      onDeleted(entry.id)
-      onClose()
+      finish(() => {
+        onDeleted(entry.id)
+        onClose()
+      })
     }
   }
 
@@ -197,6 +221,205 @@ export default function EntryEditModal({ entry, onClose, onSaved, onDeleted }: P
   const genres = entry.genres?.slice(0, 3).join(', ')
   const metaLine = [entry.year, genres, author].filter(Boolean).join(' · ')
   const shownRating = hoverRating ?? rating
+
+  const posterEl = entry.poster_url && !posterError ? (
+    <img
+      src={sharpPoster(entry.poster_url)!}
+      alt={entry.title}
+      onError={() => setPosterError(true)}
+    />
+  ) : (
+    <CoverFallback type={type} title={entry.title} year={entry.year} size="lg" />
+  )
+
+  const identityEl = (
+    <>
+      <span className="detail-modal-eyebrow">
+        <span className="detail-modal-dot" style={{ background: TYPE_DOT_COLORS[type] ?? '#6B6660' }} />
+        {TYPE_LABELS[type] ?? type}
+      </span>
+      <h2 className="detail-modal-title">{entry.title}</h2>
+      {metaLine && <span className="detail-modal-meta">{metaLine}</span>}
+    </>
+  )
+
+  const statusEl = (
+    <>
+      {/* status — chips, replacing the last native <select> */}
+      <span className="detail-modal-label" id={`${ids}-status`}>Status</span>
+      <div className="detail-modal-chips" role="radiogroup" aria-labelledby={`${ids}-status`}>
+        {STATUS_OPTIONS.map(opt => {
+          const on = status === opt.value
+          const color = STATUS_COLORS[opt.value]
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setStatus(opt.value)}
+              className={`status-chip cursor-pointer${on ? ' is-on' : ''}`}
+              style={on ? {
+                background: color,
+                borderColor: color,
+                color: STATUS_TEXT_COLORS[opt.value],
+                boxShadow: `0 8px 20px -8px ${color}`,
+              } : undefined}
+            >
+              {statusLabel(opt.value, type)}
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+
+  const ratingEl = (
+    <>
+      {/* rating — 10 stars; clicking the current rating clears it. The hover
+          preview is mouse-only: a tap also fires pointerenter, and on touch
+          that would leave a preview stuck on the last star tapped. */}
+      <span className="detail-modal-label" id={`${ids}-rating`}>
+        Rating · {rating ? `${rating} / 10` : 'unrated'}
+      </span>
+      <div
+        className="detail-modal-stars"
+        role="radiogroup"
+        aria-labelledby={`${ids}-rating`}
+        onPointerLeave={() => setHoverRating(null)}
+      >
+        {Array.from({ length: 10 }, (_, i) => i + 1).map(n => {
+          const lit = shownRating !== null && n <= shownRating
+          return (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={rating === n}
+              aria-label={`${n} of 10`}
+              onClick={() => setRating(rating === n ? null : n)}
+              onPointerEnter={e => { if (e.pointerType === 'mouse') setHoverRating(n) }}
+              className={`rating-star cursor-pointer${lit ? ' is-lit' : ''}`}
+              style={{ transitionDelay: `${(n - 1) * 25}ms` }}
+            >
+              ★
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+
+  const progressEl = hasProgress && (
+    <div className="detail-modal-progress">
+      <div className="detail-modal-progress-row">
+        <span>
+          {progressCurrent
+            ? `${progressUnit} ${progressCurrent}${progressTotal ? ` of ${progressTotal}` : ''}`
+            : 'No progress logged yet'}
+        </span>
+        <button type="button" onClick={bump} className="detail-modal-bump cursor-pointer">+1</button>
+      </div>
+      {progressPct !== null && (
+        <div className="cont-progress-track">
+          <div className="cont-progress-bar" style={{ width: `${progressPct}%` }} />
+        </div>
+      )}
+      <div className="detail-modal-fields">
+        {isSerial && (
+          <>
+            <NumField label="Season"         value={season}        onChange={setSeason} />
+            <NumField label="Episode"        value={episode}       onChange={setEpisode} />
+            <NumField label="Total episodes" value={totalEpisodes} onChange={setTotalEpisodes} />
+          </>
+        )}
+        {isBook && (
+          <>
+            <NumField label="Current page" value={currentPage} onChange={setCurrentPage} />
+            <NumField label="Total pages"  value={totalPages}  onChange={setTotalPages} />
+          </>
+        )}
+        {isPrint && (
+          <>
+            <NumField label="Volume"         value={volume}        onChange={setVolume} />
+            <NumField label="Chapter"        value={chapter}       onChange={setChapter} />
+            <NumField label="Total chapters" value={totalChapters} onChange={setTotalChapters} />
+          </>
+        )}
+      </div>
+    </div>
+  )
+
+  const errorEl = error && (
+    <p className="text-sm" style={{ color: 'var(--color-danger)' }}>{error}</p>
+  )
+
+  // delete — kept apart from Done so it isn't misclicked
+  const deleteEl = confirmingDelete ? (
+    <div className="detail-modal-confirm">
+      <span>Delete "{entry.title}"? This can't be undone.</span>
+      {deleteError && <span>{deleteError}</span>}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setConfirmingDelete(false)}
+          disabled={deleting}
+          className="modal-btn cursor-pointer disabled:opacity-50"
+        >
+          Keep
+        </button>
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={deleting}
+          className="modal-btn is-danger cursor-pointer disabled:opacity-50"
+        >
+          {deleting ? 'Deleting…' : 'Delete'}
+        </button>
+      </div>
+    </div>
+  ) : (
+    <button
+      type="button"
+      onClick={() => setConfirmingDelete(true)}
+      className="detail-modal-delete cursor-pointer"
+    >
+      Delete
+    </button>
+  )
+
+  // Phones: one column in a sheet. Poster thumbnail beside the title, then
+  // status, rating and progress, a full-width Done, Delete under it. No
+  // Cancel or ×: dragging the sheet down (or tapping the scrim) is cancel.
+  if (isPhone) {
+    return (
+      <BottomSheet
+        open={sheetOpen}
+        onClose={close}
+        onExited={() => afterExitRef.current()}
+        label={`Edit ${entry.title}`}
+        className="entry-sheet"
+      >
+        <div className="entry-sheet-head">
+          <div className="entry-sheet-poster">{posterEl}</div>
+          <div className="entry-sheet-identity">{identityEl}</div>
+        </div>
+        {statusEl}
+        {ratingEl}
+        {progressEl}
+        {errorEl}
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="sheet-btn is-primary entry-sheet-done disabled:opacity-50"
+        >
+          {saving ? 'Saving…' : 'Done'}
+        </button>
+        <div className="entry-sheet-delete">{deleteEl}</div>
+      </BottomSheet>
+    )
+  }
 
   // Portaled to <body>: rendered in place, the modal sits inside <main>'s
   // view wrapper, a Framer Motion node whose transform makes it a stacking
@@ -227,165 +450,22 @@ export default function EntryEditModal({ entry, onClose, onSaved, onDeleted }: P
         )}
 
         <div className="detail-modal-poster">
-          <div className="detail-modal-poster-frame">
-            {entry.poster_url && !posterError ? (
-              <img
-                src={sharpPoster(entry.poster_url)!}
-                alt={entry.title}
-                onError={() => setPosterError(true)}
-              />
-            ) : (
-              <CoverFallback type={type} title={entry.title} year={entry.year} size="lg" />
-            )}
-          </div>
+          <div className="detail-modal-poster-frame">{posterEl}</div>
         </div>
 
         <div className="detail-modal-body">
-          <span className="detail-modal-eyebrow">
-            <span className="detail-modal-dot" style={{ background: TYPE_DOT_COLORS[type] ?? '#6B6660' }} />
-            {TYPE_LABELS[type] ?? type}
-          </span>
-          <h2 className="detail-modal-title">{entry.title}</h2>
-          {metaLine && <span className="detail-modal-meta">{metaLine}</span>}
+          {identityEl}
           <div className="detail-modal-rule" aria-hidden="true">
             <span /><span className="detail-modal-diamond">◆</span><span />
           </div>
 
-          {/* status — chips, replacing the last native <select> */}
-          <span className="detail-modal-label" id={`${ids}-status`}>Status</span>
-          <div className="detail-modal-chips" role="radiogroup" aria-labelledby={`${ids}-status`}>
-            {STATUS_OPTIONS.map(opt => {
-              const on = status === opt.value
-              const color = STATUS_COLORS[opt.value]
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setStatus(opt.value)}
-                  className={`status-chip cursor-pointer${on ? ' is-on' : ''}`}
-                  style={on ? {
-                    background: color,
-                    borderColor: color,
-                    color: STATUS_TEXT_COLORS[opt.value],
-                    boxShadow: `0 8px 20px -8px ${color}`,
-                  } : undefined}
-                >
-                  {statusLabel(opt.value, type)}
-                </button>
-              )
-            })}
-          </div>
-
-          {/* rating — 10 stars; clicking the current rating clears it */}
-          <span className="detail-modal-label" id={`${ids}-rating`}>
-            Rating · {rating ? `${rating} / 10` : 'unrated'}
-          </span>
-          <div
-            className="detail-modal-stars"
-            role="radiogroup"
-            aria-labelledby={`${ids}-rating`}
-            onMouseLeave={() => setHoverRating(null)}
-          >
-            {Array.from({ length: 10 }, (_, i) => i + 1).map(n => {
-              const lit = shownRating !== null && n <= shownRating
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  role="radio"
-                  aria-checked={rating === n}
-                  aria-label={`${n} of 10`}
-                  onClick={() => setRating(rating === n ? null : n)}
-                  onMouseEnter={() => setHoverRating(n)}
-                  className={`rating-star cursor-pointer${lit ? ' is-lit' : ''}`}
-                  style={{ transitionDelay: `${(n - 1) * 25}ms` }}
-                >
-                  ★
-                </button>
-              )
-            })}
-          </div>
-
-          {hasProgress && (
-            <div className="detail-modal-progress">
-              <div className="detail-modal-progress-row">
-                <span>
-                  {progressCurrent
-                    ? `${progressUnit} ${progressCurrent}${progressTotal ? ` of ${progressTotal}` : ''}`
-                    : 'No progress logged yet'}
-                </span>
-                <button type="button" onClick={bump} className="detail-modal-bump cursor-pointer">+1</button>
-              </div>
-              {progressPct !== null && (
-                <div className="cont-progress-track">
-                  <div className="cont-progress-bar" style={{ width: `${progressPct}%` }} />
-                </div>
-              )}
-              <div className="detail-modal-fields">
-                {isSerial && (
-                  <>
-                    <NumField label="Season"         value={season}        onChange={setSeason} />
-                    <NumField label="Episode"        value={episode}       onChange={setEpisode} />
-                    <NumField label="Total episodes" value={totalEpisodes} onChange={setTotalEpisodes} />
-                  </>
-                )}
-                {isBook && (
-                  <>
-                    <NumField label="Current page" value={currentPage} onChange={setCurrentPage} />
-                    <NumField label="Total pages"  value={totalPages}  onChange={setTotalPages} />
-                  </>
-                )}
-                {isPrint && (
-                  <>
-                    <NumField label="Volume"         value={volume}        onChange={setVolume} />
-                    <NumField label="Chapter"        value={chapter}       onChange={setChapter} />
-                    <NumField label="Total chapters" value={totalChapters} onChange={setTotalChapters} />
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <p className="text-sm" style={{ color: 'var(--color-danger)' }}>{error}</p>
-          )}
+          {statusEl}
+          {ratingEl}
+          {progressEl}
+          {errorEl}
 
           <div className="detail-modal-footer">
-            {/* delete — kept apart from Done so it isn't misclicked */}
-            {confirmingDelete ? (
-              <div className="detail-modal-confirm">
-                <span>Delete "{entry.title}"? This can't be undone.</span>
-                {deleteError && <span>{deleteError}</span>}
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmingDelete(false)}
-                    disabled={deleting}
-                    className="modal-btn cursor-pointer disabled:opacity-50"
-                  >
-                    Keep
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDelete}
-                    disabled={deleting}
-                    className="modal-btn is-danger cursor-pointer disabled:opacity-50"
-                  >
-                    {deleting ? 'Deleting…' : 'Delete'}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmingDelete(true)}
-                className="detail-modal-delete cursor-pointer"
-              >
-                Delete
-              </button>
-            )}
+            {deleteEl}
             <div className="flex gap-2 items-center">
               <button type="button" onClick={onClose} className="detail-modal-cancel cursor-pointer">
                 Cancel

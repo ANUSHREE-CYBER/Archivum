@@ -32,9 +32,11 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 // no React state per frame. These are native touch listeners, registered
 // non-passive: React's own touch listeners are passive, and a passive
 // listener can't stop the browser from scrolling the page instead.
-function BottomSheet({ open, onClose, label, labelledBy, className = '', children }: {
+function BottomSheet({ open, onClose, onExited, label, labelledBy, className = '', children }: {
   open: boolean
   onClose: () => void
+  // after the slide-out has finished and the sheet has unmounted
+  onExited?: () => void
   label?: string
   labelledBy?: string
   className?: string
@@ -50,7 +52,10 @@ function BottomSheet({ open, onClose, label, labelledBy, className = '', childre
         <SheetPanel
           open={open}
           onClose={onClose}
-          onExited={() => setPresent(false)}
+          onExited={() => {
+            setPresent(false)
+            onExited?.()
+          }}
           label={label}
           labelledBy={labelledBy}
           className={className}
@@ -120,10 +125,13 @@ function SheetPanel({ open, onClose, onExited, label, labelledBy, className, chi
     }
   }, [open])
 
-  // Esc, and the scroll lock on <main>
+  // Esc, and the scroll lock on <main>. Sheets can stack (Add manually
+  // opens over the Add sheet), so Esc only closes the one on top.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onCloseRef.current()
+      if (e.key !== 'Escape') return
+      const modals = document.querySelectorAll('[aria-modal="true"]')
+      if (modals[modals.length - 1] === panelRef.current) onCloseRef.current()
     }
     document.addEventListener('keydown', onKey)
     const main = document.querySelector('main')
@@ -132,6 +140,35 @@ function SheetPanel({ open, onClose, onExited, label, labelledBy, className, chi
     return () => {
       document.removeEventListener('keydown', onKey)
       if (main) main.style.overflow = prev
+    }
+  }, [])
+
+  // On-screen keyboard: grow to full height and sit on top of it. iOS
+  // doesn't shrink the layout viewport for the keyboard, so a bottom:0 panel
+  // would stay behind it; the visual viewport says how much is covered.
+  useEffect(() => {
+    const vv = window.visualViewport
+    const panel = panelRef.current
+    if (!vv || !panel) return
+    const pn: HTMLDivElement = panel
+    const viewport: VisualViewport = vv
+    function update() {
+      const covered = window.innerHeight - viewport.height - viewport.offsetTop
+      if (covered > 120) {
+        pn.style.bottom = `${covered}px`
+        pn.style.height = `${viewport.height - 12}px`
+        pn.style.maxHeight = 'none'
+      } else {
+        pn.style.bottom = ''
+        pn.style.height = ''
+        pn.style.maxHeight = ''
+      }
+    }
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
     }
   }, [])
 

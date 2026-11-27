@@ -2373,8 +2373,11 @@ html.light .vault-drawer {
 html.light .rating-star {
   color: #CDBFAE;
 }
-html.light .detail-modal-stars:hover .rating-star:not(.is-lit) {
-  color: #B8A898;
+/* hover-capable devices only: on touch, :hover sticks after a tap */
+@media (hover: hover) {
+  html.light .detail-modal-stars:hover .rating-star:not(.is-lit) {
+    color: #B8A898;
+  }
 }
 html.light .rating-star.is-lit {
   color: var(--color-accent-text);
@@ -2597,6 +2600,167 @@ html.light .sheet {
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-weight: 600;
+}
+
+/* Entry details as a sheet (EntryEditModal on phones). The modal's own
+   pieces, re-laid for one column. */
+.entry-sheet-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+.entry-sheet-poster {
+  flex: none;
+  width: 84px;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  box-shadow: 0 12px 24px -12px rgba(var(--shadow-rgb), 0.6);
+}
+.entry-sheet-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.entry-sheet-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 4px;
+}
+.entry-sheet .detail-modal-title {
+  font-size: 24px;
+}
+.entry-sheet .detail-modal-label {
+  display: block;
+  margin: 18px 0 10px;
+}
+/* status chips: one row that scrolls sideways, edge to edge */
+.entry-sheet .detail-modal-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: 0 -20px;
+  padding: 4px 20px 8px;
+  scrollbar-width: none;
+}
+.entry-sheet .detail-modal-chips::-webkit-scrollbar {
+  display: none;
+}
+.entry-sheet .status-chip {
+  flex: none;
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+/* ten stars spread across the full width, each at least 30px to hit */
+.entry-sheet .detail-modal-stars {
+  justify-content: space-between;
+  gap: 0;
+}
+.entry-sheet .rating-star {
+  min-width: 30px;
+  min-height: 40px;
+  font-size: 24px;
+}
+.entry-sheet .detail-modal-progress {
+  margin-top: 18px;
+}
+.entry-sheet .detail-modal-bump {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+.entry-sheet-done {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+}
+.entry-sheet-delete {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+.entry-sheet-delete .detail-modal-delete {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+/* Add manually as a sheet: the form alone, buttons full width */
+.manual-sheet .modal-btn {
+  flex: 1;
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+.manual-sheet .type-chip {
+  min-height: 38px;
+}
+
+/* Add search as a sheet (MediaSearch variant="sheet"): title, a type row
+   that scrolls sideways, the search field, Add manually, then results as a
+   three-column grid instead of the drawer's horizontal row */
+.add-sheet .add-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 0;
+}
+.add-sheet .add-bar-label {
+  font-size: 22px;
+  font-style: normal;
+  color: var(--color-text);
+}
+.add-sheet .add-tabs {
+  flex-wrap: nowrap;
+  gap: 20px;
+  overflow-x: auto;
+  margin: 0 -20px;
+  padding: 0 20px 8px;
+  scrollbar-width: none;
+}
+.add-sheet .add-tabs::-webkit-scrollbar {
+  display: none;
+}
+.add-sheet .add-tab {
+  min-height: 36px;
+}
+.add-sheet .add-search {
+  min-width: 0;
+}
+.add-sheet .add-search-input {
+  padding: 13px 14px 13px 38px;
+}
+.add-sheet .add-search-key {
+  display: none;
+}
+.add-sheet .add-manual-btn {
+  min-height: 44px;
+}
+.add-sheet .add-results {
+  padding: 18px 0 0;
+}
+.add-sheet .add-results-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 10px;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+.add-sheet .search-result {
+  width: auto;
+  min-width: 0;
+}
+.add-sheet .search-result-poster {
+  width: 100%;
+}
+.add-sheet .search-result-pill {
+  min-height: 30px;
 }
 
 /* Filter pill (phones): the vault-control shell, rose when a filter is set,

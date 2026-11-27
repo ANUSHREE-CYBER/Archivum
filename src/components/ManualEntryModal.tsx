@@ -6,6 +6,8 @@ import { useModalFocus } from '../lib/useModalFocus'
 import { useTilt } from '../lib/useTilt'
 import { TYPE_DOT_COLORS } from '../lib/typeColors'
 import CoverFallback from './CoverFallback'
+import BottomSheet from './BottomSheet'
+import { useIsPhone } from '../lib/useIsPhone'
 
 const TYPE_OPTIONS = [
   { value: 'movie',   label: 'Movie' },
@@ -58,14 +60,29 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
   const headingId = useId()
   useModalFocus(panelRef)
+  const isPhone = useIsPhone()
 
+  // Phones: a BottomSheet. Same close-after-the-slide rule as the entry
+  // sheet (see EntryEditModal): finish() closes the sheet and runs the parent
+  // callback once it's gone; on desktop it runs it at once.
+  const [sheetOpen, setSheetOpen] = useState(true)
+  const afterExitRef = useRef<() => void>(onClose)
+  function finish(then: () => void) {
+    if (!isPhone) return then()
+    afterExitRef.current = then
+    setSheetOpen(false)
+  }
+  const close = () => finish(onClose)
+
+  // Esc on desktop; on phones the sheet has its own
   useEffect(() => {
+    if (isPhone) return
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, isPhone])
 
   async function handleSave() {
     if (!title.trim()) { setError('Title is required.'); return }
@@ -98,14 +115,170 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
       toast.error(err.message, { style: { border: '1px solid var(--color-danger)' } })
     } else {
       toast.success(`${title.trim()} added to your archive`)
-      onSaved()
-      onClose()
+      finish(() => {
+        onSaved()
+        onClose()
+      })
     }
   }
 
   const showFormat = type !== 'book' && !COMIC_TYPES.has(type)
   const formatIndex = Math.max(0, FORMAT_OPTIONS.findIndex(o => o.value === format))
   const previewUrl = posterUrl.trim()
+
+  const formEl = (
+    <div className="manual-modal-form">
+      <h2 id={headingId} className="manual-modal-title">Add manually</h2>
+
+      <label className="modal-field">
+        <span>Title <span style={{ color: 'var(--color-danger)' }}>*</span></span>
+        <input
+          type="text"
+          value={title}
+          onChange={e => setTitle(e.target.value)}
+          placeholder="e.g. Rebecca"
+          className="vault-input modal-input"
+        />
+      </label>
+
+      {/* Type — chips instead of a native <select> */}
+      <span className="modal-field-label" id={`${headingId}-type`}>Type</span>
+      <div className="manual-type-chips" role="radiogroup" aria-labelledby={`${headingId}-type`}>
+        {TYPE_OPTIONS.map(o => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={type === o.value}
+            onClick={() => {
+              setType(o.value)
+              // A format picked for the previous type rarely makes sense
+              // for the next one — start over.
+              setFormat('')
+            }}
+            className={`type-chip cursor-pointer${type === o.value ? ' is-on' : ''}`}
+          >
+            <span className="type-chip-dot" style={{ background: TYPE_DOT_COLORS[o.value] }} />
+            {o.label}
+          </button>
+        ))}
+      </div>
+
+      {showFormat && (
+        <>
+          <span className="modal-field-label" id={`${headingId}-format`}>
+            Format <span style={{ color: 'var(--color-text-faint)' }}>(optional — cross-lists into Movies / TV)</span>
+          </span>
+          {/* Segmented control: one rose pill slides under the three
+              72px segments (left = 3 + index · 72) */}
+          <div className="format-switch" role="radiogroup" aria-labelledby={`${headingId}-format`}>
+            <span
+              aria-hidden="true"
+              className="format-switch-indicator"
+              style={{ left: 3 + formatIndex * 72 }}
+            />
+            {FORMAT_OPTIONS.map(o => (
+              <button
+                key={o.value || 'none'}
+                type="button"
+                role="radio"
+                aria-checked={format === o.value}
+                aria-label={o.value ? o.label : 'No format'}
+                onClick={() => setFormat(o.value)}
+                className={`format-switch-btn cursor-pointer${format === o.value ? ' is-on' : ''}`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {type === 'book' && (
+        <label className="modal-field">
+          Author
+          <input
+            type="text"
+            value={author}
+            onChange={e => setAuthor(e.target.value)}
+            placeholder="e.g. Ursula K. Le Guin"
+            className="vault-input modal-input"
+          />
+        </label>
+      )}
+
+      <div className="manual-modal-pair">
+        <label className="modal-field">
+          Year
+          <input
+            type="number"
+            value={year}
+            onChange={e => setYear(e.target.value)}
+            placeholder="2023"
+            className="vault-input modal-input"
+          />
+        </label>
+        <label className="modal-field">
+          Poster URL
+          <input
+            type="url"
+            value={posterUrl}
+            onChange={e => {
+              setPosterUrl(e.target.value)
+              setPreviewError(false)
+            }}
+            placeholder="https://…"
+            className="vault-input modal-input"
+          />
+        </label>
+      </div>
+
+      <label className="modal-field">
+        <span>Genres <span style={{ color: 'var(--color-text-faint)' }}>(comma-separated)</span></span>
+        <input
+          type="text"
+          value={genresInput}
+          onChange={e => setGenresInput(e.target.value)}
+          placeholder="Drama, Romance"
+          className="vault-input modal-input"
+        />
+      </label>
+
+      {error && (
+        <p className="text-sm" style={{ color: 'var(--color-danger)' }}>{error}</p>
+      )}
+
+      <div className="flex gap-2 justify-end" style={{ marginTop: 4 }}>
+        <button type="button" onClick={close} className="modal-btn cursor-pointer">
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="modal-btn is-primary cursor-pointer disabled:opacity-50"
+        >
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+    </div>
+  )
+
+  // Phones: just the form, in a sheet. The live preview and the × go — the
+  // preview already hides under 720px, and dragging down is the close.
+  if (isPhone) {
+    return (
+      <BottomSheet
+        open={sheetOpen}
+        onClose={close}
+        onExited={() => afterExitRef.current()}
+        labelledBy={headingId}
+        className="manual-sheet"
+      >
+        {formEl}
+      </BottomSheet>
+    )
+  }
 
   // Portaled to <body>: rendered in place, the modal sits inside <main>'s
   // view wrapper, a Framer Motion node whose transform makes it a stacking
@@ -126,141 +299,7 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
         aria-labelledby={headingId}
         className="glass-modal manual-modal"
       >
-        <div className="manual-modal-form">
-          <h2 id={headingId} className="manual-modal-title">Add manually</h2>
-
-          <label className="modal-field">
-            <span>Title <span style={{ color: 'var(--color-danger)' }}>*</span></span>
-            <input
-              type="text"
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              placeholder="e.g. Rebecca"
-              className="vault-input modal-input"
-            />
-          </label>
-
-          {/* Type — chips instead of a native <select> */}
-          <span className="modal-field-label" id={`${headingId}-type`}>Type</span>
-          <div className="manual-type-chips" role="radiogroup" aria-labelledby={`${headingId}-type`}>
-            {TYPE_OPTIONS.map(o => (
-              <button
-                key={o.value}
-                type="button"
-                role="radio"
-                aria-checked={type === o.value}
-                onClick={() => {
-                  setType(o.value)
-                  // A format picked for the previous type rarely makes sense
-                  // for the next one — start over.
-                  setFormat('')
-                }}
-                className={`type-chip cursor-pointer${type === o.value ? ' is-on' : ''}`}
-              >
-                <span className="type-chip-dot" style={{ background: TYPE_DOT_COLORS[o.value] }} />
-                {o.label}
-              </button>
-            ))}
-          </div>
-
-          {showFormat && (
-            <>
-              <span className="modal-field-label" id={`${headingId}-format`}>
-                Format <span style={{ color: 'var(--color-text-faint)' }}>(optional — cross-lists into Movies / TV)</span>
-              </span>
-              {/* Segmented control: one rose pill slides under the three
-                  72px segments (left = 3 + index · 72) */}
-              <div className="format-switch" role="radiogroup" aria-labelledby={`${headingId}-format`}>
-                <span
-                  aria-hidden="true"
-                  className="format-switch-indicator"
-                  style={{ left: 3 + formatIndex * 72 }}
-                />
-                {FORMAT_OPTIONS.map(o => (
-                  <button
-                    key={o.value || 'none'}
-                    type="button"
-                    role="radio"
-                    aria-checked={format === o.value}
-                    aria-label={o.value ? o.label : 'No format'}
-                    onClick={() => setFormat(o.value)}
-                    className={`format-switch-btn cursor-pointer${format === o.value ? ' is-on' : ''}`}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {type === 'book' && (
-            <label className="modal-field">
-              Author
-              <input
-                type="text"
-                value={author}
-                onChange={e => setAuthor(e.target.value)}
-                placeholder="e.g. Ursula K. Le Guin"
-                className="vault-input modal-input"
-              />
-            </label>
-          )}
-
-          <div className="manual-modal-pair">
-            <label className="modal-field">
-              Year
-              <input
-                type="number"
-                value={year}
-                onChange={e => setYear(e.target.value)}
-                placeholder="2023"
-                className="vault-input modal-input"
-              />
-            </label>
-            <label className="modal-field">
-              Poster URL
-              <input
-                type="url"
-                value={posterUrl}
-                onChange={e => {
-                  setPosterUrl(e.target.value)
-                  setPreviewError(false)
-                }}
-                placeholder="https://…"
-                className="vault-input modal-input"
-              />
-            </label>
-          </div>
-
-          <label className="modal-field">
-            <span>Genres <span style={{ color: 'var(--color-text-faint)' }}>(comma-separated)</span></span>
-            <input
-              type="text"
-              value={genresInput}
-              onChange={e => setGenresInput(e.target.value)}
-              placeholder="Drama, Romance"
-              className="vault-input modal-input"
-            />
-          </label>
-
-          {error && (
-            <p className="text-sm" style={{ color: 'var(--color-danger)' }}>{error}</p>
-          )}
-
-          <div className="flex gap-2 justify-end" style={{ marginTop: 4 }}>
-            <button type="button" onClick={onClose} className="modal-btn cursor-pointer">
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={saving}
-              className="modal-btn is-primary cursor-pointer disabled:opacity-50"
-            >
-              {saving ? 'Saving…' : 'Save'}
-            </button>
-          </div>
-        </div>
+        {formEl}
 
         {/* Live preview: the card as it will look, updating as you type */}
         <div className="manual-modal-preview" aria-hidden="true">

@@ -237,6 +237,10 @@ interface Props {
   vaultKeys?: Set<string>
   // Bumped by App's "/" shortcut; each change focuses the search input
   focusSignal?: number
+  // 'drawer' (desktop, under the vault header) or 'sheet' (phones, inside a
+  // BottomSheet): same search and save path, laid out for the space —
+  // see .add-sheet in index.css
+  variant?: 'drawer' | 'sheet'
 }
 
 // Rotating placeholder examples per tab: the plain "Search for a …" prompt,
@@ -316,7 +320,7 @@ function ResultCard({ view, index, tab, saving, onAdd }: {
   )
 }
 
-export default function MediaSearch({ userId, onSaved, vaultKeys, focusSignal = 0 }: Props) {
+export default function MediaSearch({ userId, onSaved, vaultKeys, focusSignal = 0, variant = 'drawer' }: Props) {
   const [tab, setTab] = useState<Tab>('movie')
   const [showManual, setShowManual] = useState(false)
   const [query, setQuery] = useState('')
@@ -617,10 +621,11 @@ export default function MediaSearch({ userId, onSaved, vaultKeys, focusSignal = 
         around the mount), since exit animations need the component that owns
         the conditional. */}
     <div
-      className="w-full"
-      style={{
-        // No backdrop-filter: the drawer sits over the drifting Quiet wall,
-        // which would force a re-blur every frame while it's open
+      className={variant === 'sheet' ? 'add-sheet' : 'w-full'}
+      // In a sheet, the sheet is the surface. As a drawer: no
+      // backdrop-filter, since it sits over the drifting Quiet wall, which
+      // would force a re-blur every frame while it's open
+      style={variant === 'sheet' ? undefined : {
         background: 'rgba(var(--surface-rgb), 0.94)',
         borderBottom: '1px solid var(--color-border)',
       }}
