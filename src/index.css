@@ -125,7 +125,9 @@ html.light {
 
   --metal-gradient: linear-gradient(95deg, #7E3D48 0%, #B76E79 55%, #7E3D48 100%);
   --sheen-gradient: linear-gradient(100deg, #7E3D48 0%, #9A4E5A 30%, #B76E79 42%, #D9A3AC 50%, #B76E79 58%, #9A4E5A 70%, #7E3D48 100%);
-  --glass-modal-bg: rgba(251, 248, 243, 0.9);
+  /* .95, not the spec's .9: at .9 the detail modal's blurred poster glow
+     muddied the text */
+  --glass-modal-bg: rgba(251, 248, 243, 0.95);
   --glass-modal-border: rgba(60, 40, 30, 0.1);
   --modal-shadow: 0 40px 90px -30px rgba(60, 40, 30, 0.45);
   --scrim: rgba(60, 40, 30, 0.25);
@@ -2327,8 +2329,12 @@ html.light .qw-track {
 html.light .qw-tile {
   filter: grayscale(1) blur(2px);
 }
+/* top and bottom: without the bottom fade the posters read clearly
+   behind the footer */
 html.light .qw-fade {
-  background: linear-gradient(180deg, #F3EDE4 0%, transparent 30%);
+  background:
+    linear-gradient(180deg, #F3EDE4 0%, transparent 30%),
+    linear-gradient(0deg, #F3EDE4 0%, transparent 30%);
 }
 html.light .qw-center {
   background: radial-gradient(ellipse 60% 70% at 50% 55%, rgba(243, 237, 228, 0.85) 0%, transparent 80%);
@@ -2348,6 +2354,18 @@ html.light .app-header {
 /* Shadows tuned for black would be heavy brown smears on paper */
 html.light .vault-drawer {
   box-shadow: inset 0 7px 10px -9px rgba(60, 40, 30, 0.25);
+}
+/* Empty rating stars (--color-border-strong) vanish on cream. While the row
+   is hovered, the stars past the preview go a step darker so the remaining
+   range still reads. */
+html.light .rating-star {
+  color: #CDBFAE;
+}
+html.light .detail-modal-stars:hover .rating-star:not(.is-lit) {
+  color: #B8A898;
+}
+html.light .rating-star.is-lit {
+  color: var(--color-accent-text);
 }
 html.light .dropdown-menu,
 html.light .quick-menu {
