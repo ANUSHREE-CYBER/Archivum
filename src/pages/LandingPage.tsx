@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import useSpotlightEffect, { SPOTLIGHT_MAX_ALPHA } from '../lib/useSpotlightEffect'
 import { useTilt } from '../lib/useTilt'
 import { STATUS_COLORS, STATUS_TEXT_COLORS } from '../lib/statusColors'
+import { useIsPhone } from '../lib/useIsPhone'
 
 // Local poster imports
 import imgKillBill       from '../assets/Posters/Kill-bill.jpg'
@@ -90,6 +91,19 @@ const HERO_POSTERS = POSTERS.map((p, i) => ({
   z: -Math.round((((i * 397) % 13) / 12) * 1300) - 60,
 }))
 
+// Phones get a shorter, lighter fly-through: the 12 posters nearest the front
+// of the collage (the ones that read first), at 0.7× the depth and 0.75× the
+// size — 85–140px posters were built for a desktop-width collage. Same
+// positions, so it's the same room, just fewer things in it.
+const PHONE_HERO_POSTERS = [...HERO_POSTERS]
+  .sort((a, b) => b.z - a.z)
+  .slice(0, 12)
+  .map(p => ({ ...p, z: Math.round(p.z * 0.7), width: Math.round(p.width * 0.75) }))
+
+// Camera travel through the hero, desktop / phone
+const CAMERA_END = 2100
+const PHONE_CAMERA_END = 1500
+
 // Revealed one by one mid fly-through, centred over the scene
 const TYPE_WORDS = ['Films', '·', 'Series', '·', 'K-drama', '·', 'Anime', '·', 'Books', '·', 'Manga', '·', 'Manhwa']
 
@@ -109,12 +123,14 @@ const COLLECTION_TYPES: { name: string; tag: string; cards: string[] }[] = [
   { name: 'Manhwa',       tag: 'Manhwa', cards: [imgSoloLeveling] },
 ]
 
-// The Shelf: sixteen posters stood around a ring
+// The Shelf: sixteen posters stood around a ring (twelve on phones, on a
+// smaller ring — see the loop)
 const RING_POSTERS = [
   imgDarkKnight, imgDemonSlayer, imgVincenzoLocal, imgFriends, imgDeathNoteManga, imgKillBill,
   imgSoloLeveling, imgHannibal, imgGhostInTheShell, imgTopGun, imgAotManga, imgJudgeFromHell,
   imgTheRookie, imgVigilante, imgSalt, imgSnapped,
 ]
+const PHONE_RING_POSTERS = RING_POSTERS.slice(0, 12)
 
 // ── "Plate I" vault peek ─────────────────────────────────────────────────
 // Static mockup only — no Supabase, no auth, nothing here reaches the real
@@ -301,6 +317,14 @@ export default function LandingPage() {
   // seven Collection types is active. It changes seven times over the whole
   // section; everything that moves per frame is written to refs below.
   const [activeType, setActiveType] = useState(0)
+  // Layout for phones (≤ 640px). The motion loop below re-runs when this
+  // flips, so it always reads the poster lists and distances the page is
+  // actually rendering.
+  const isPhone = useIsPhone()
+  const heroPosters = isPhone ? PHONE_HERO_POSTERS : HERO_POSTERS
+  const ringPosters = isPhone ? PHONE_RING_POSTERS : RING_POSTERS
+  // The Collection's fan and its fly-away, scaled down with the 120px cards
+  const colScale = isPhone ? 0.6 : 1
 
   // Written by the scroll loop, read by the spotlight's own draw loop
   const spotAlphaRef = useRef(SPOTLIGHT_MAX_ALPHA)
@@ -367,6 +391,10 @@ export default function LandingPage() {
     }
     window.addEventListener('pointermove', onMove, { passive: true })
     window.addEventListener('pointerup', onUp)
+    // On touch, a mostly-vertical swipe that starts on the ring is taken over
+    // by the browser as a scroll, which ends the pointer with pointercancel,
+    // not pointerup — without this the ring stayed stuck in "dragging"
+    window.addEventListener('pointercancel', onUp)
 
     function frame(t: number) {
       const W = window.innerWidth
@@ -379,12 +407,12 @@ export default function LandingPage() {
       // ── I. Hero fly-through ──
       const hero = sectionState(heroRef.current)
       const hp = hero.p
-      const cam = easeOutCubic(hp) * 2100 * I
+      const cam = easeOutCubic(hp) * (isPhone ? PHONE_CAMERA_END : CAMERA_END) * I
       if (hero.visible && sceneRef.current) {
         sceneRef.current.style.transform =
           `translateZ(${cam.toFixed(1)}px) rotateX(${(-ny * 7 * I).toFixed(2)}deg) rotateY(${(nx * 10 * I).toFixed(2)}deg)`
       }
-      if (hero.visible) HERO_POSTERS.forEach((p, i) => {
+      if (hero.visible) heroPosters.forEach((p, i) => {
         const el = posterRefs.current[i]
         if (!el) return
         // Scale each poster's on-screen offset by its depth factor so that,
@@ -468,8 +496,9 @@ export default function LandingPage() {
         drag.vel *= 0.94
       }
       if (ring.visible && ringRef.current) {
-        const R = Math.max(520, Math.min(760, W * 0.42))
-        const n = RING_POSTERS.length
+        // phones: a ring sized to the screen, R = clamp(300, 0.9W, 420)
+        const R = isPhone ? Math.max(300, Math.min(420, W * 0.9)) : Math.max(520, Math.min(760, W * 0.42))
+        const n = ringPosters.length
         const rot = -rp * 320 * Math.max(I, 0.3) + drag.off + (I ? (t / 1000) * 2 : 0)
         ringRef.current.style.transform =
           `translateZ(${-R}px) rotateX(${(-8 - ny * 6 * I).toFixed(2)}deg) rotateY(${rot.toFixed(2)}deg)`
@@ -499,9 +528,10 @@ export default function LandingPage() {
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
       document.documentElement.removeAttribute('data-ring-hidden')
     }
-  }, [])
+  }, [isPhone, heroPosters, ringPosters])
 
   async function handleSignIn(e: FormEvent) {
     e.preventDefault()
@@ -1422,6 +1452,167 @@ export default function LandingPage() {
           }
         }
 
+        /* Sign in in the nav: phones only */
+        .lp-nav-signin {
+          display: none;
+          min-height: 40px;
+          padding: 0 16px;
+          border: 1px solid var(--color-accent);
+          border-radius: 999px;
+          background: transparent;
+          color: var(--color-accent);
+          font-size: 12px;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          pointer-events: auto;
+        }
+
+        /* ── Phones (≤ 640px, same as useIsPhone) ──────────────────────────
+           Shorter runways, and svh for every sticky viewport: on iOS, vh is
+           the height with the URL bar hidden, so a 100vh sticky panel is
+           taller than the screen until the bar collapses, and jumps when it
+           does. svh is the height with the bar showing, and never changes. */
+        @media (max-width: 640px) {
+          .lp-nav {
+            padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
+          }
+          .lp-nav .lp-logo {
+            font-size: 20px;
+          }
+          .lp-nav-step {
+            display: none;
+          }
+          .lp-nav-signin {
+            display: inline-flex;
+            align-items: center;
+          }
+          .lp-sticky {
+            height: 100svh;
+          }
+
+          /* I. hero: 220 instead of 340 */
+          .lp-hero {
+            height: 220svh;
+          }
+          .lp-hero-text {
+            padding: 120px 20px;
+          }
+          /* the tagline keeps its desktop proportions (font = 6.45% of the
+             box), on a box sized for the phone */
+          .lp-tagline {
+            width: 86vw;
+            font-size: 5.55vw;
+          }
+          .lp-hero-words > div {
+            max-width: 340px;
+            gap: 6px 14px;
+          }
+          .lp-hero-word {
+            font-size: clamp(20px, 6vw, 28px);
+          }
+
+          /* II. Collection: 300 instead of 420; the poster stack above the
+             list instead of beside it (it's hidden from 641 to 900 — there's
+             no height for both up there), the intro copy dropped for room */
+          .lp-col {
+            height: 300svh;
+          }
+          .lp-col-grid {
+            padding: 64px 22px 0;
+            gap: 4px;
+          }
+          .lp-collection-copy {
+            display: none;
+          }
+          .lp-col-grid .lp-eyebrow {
+            margin-bottom: 10px;
+          }
+          .lp-col-stage {
+            display: block;
+            order: -1;
+            height: 300px;
+          }
+          .lp-col-numeral {
+            font-size: 170px;
+          }
+          .lp-col-card {
+            width: 120px;
+          }
+          .lp-index-row {
+            align-items: center;
+            min-height: 44px;
+            padding: 0;
+          }
+          .lp-index-name {
+            font-size: 17px;
+          }
+          .lp-index-row.is-active .lp-index-name {
+            font-size: 19px;
+          }
+
+          /* III. Plate: 180 instead of 260; two columns, and four cards
+             rather than six so it fits a phone's height */
+          .lp-plate-section {
+            height: 180svh;
+          }
+          .lp-plate-inner {
+            padding: 64px 22px 0;
+          }
+          .lp-plate-label {
+            margin-bottom: 16px;
+          }
+          .lp-plate-frame {
+            padding: 16px;
+          }
+          .lp-plate-header {
+            flex-direction: column;
+            gap: 4px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+          }
+          /* Width capped from the screen's height so the two rows always fit:
+             roughly 400px of the screen goes to the nav, label, plate header,
+             badges, names and caption, and a column is 2/3 as wide as its
+             poster is tall. 360×740 gets ~112px columns, 390×844 ~147px. */
+          .lp-plate-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            max-width: calc((100svh - 402px) * 0.667 + 12px);
+            margin: 0 auto;
+          }
+          .lp-plate-peek:nth-child(n + 5) {
+            display: none;
+          }
+          .lp-plate-name {
+            font-size: 12px;
+          }
+          .lp-plate-caption {
+            margin-top: 16px;
+            font-size: 13px;
+          }
+
+          /* IV. Shelf: 110px posters on the smaller ring */
+          .lp-ring-item {
+            left: -55px;
+            top: -82px;
+            width: 110px;
+          }
+          .lp-ring {
+            margin-top: 60px;
+          }
+          .lp-ring-title {
+            font-size: 24px;
+          }
+
+          /* sign-in fields at 16px so iOS doesn't zoom into them */
+          .lp-auth-input {
+            font-size: 16px;
+          }
+          .lp-auth-card {
+            padding: 28px 22px;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .lp-scroll-cue-arrow {
             animation: none;
@@ -1442,6 +1633,10 @@ export default function LandingPage() {
         <nav className="lp-nav">
           <span className="lp-logo lp-serif lp-metal">A<span className="lp-logo-sc">RCHIVUM.</span></span>
           <span ref={navStepRef} className="lp-nav-step">{CHAPTERS[0]}</span>
+          {/* phones: the chapter label gives way to a way in */}
+          <button type="button" onClick={() => setShowLogin(true)} className="lp-nav-signin lp-serif">
+            Sign in
+          </button>
           <div className="lp-nav-track" aria-hidden="true">
             <div ref={navBarRef} className="lp-nav-bar" />
           </div>
@@ -1454,7 +1649,7 @@ export default function LandingPage() {
         <section ref={heroRef} className="lp-hero">
           <div className="lp-sticky lp-hero-viewport">
             <div ref={sceneRef} className="lp-hero-scene">
-              {HERO_POSTERS.map((p, i) => (
+              {heroPosters.map((p, i) => (
                 <div
                   key={p.url}
                   ref={el => { posterRefs.current[i] = el }}
@@ -1547,10 +1742,10 @@ export default function LandingPage() {
                     // away upward, later ones wait below
                     const off = s - (type.cards.length - 1) / 2
                     const tf = ti === activeType
-                      ? `translateX(${off * 165}px) translateZ(${off === 0 ? 90 : -40}px) rotateY(${-off * 26}deg) rotateZ(${off * 4}deg)`
+                      ? `translateX(${off * 165 * colScale}px) translateZ(${off === 0 ? 90 : -40}px) rotateY(${-off * 26}deg) rotateZ(${off * 4}deg)`
                       : ti < activeType
-                        ? `translateY(-460px) translateZ(-320px) rotateX(70deg) rotateZ(${off * 10}deg)`
-                        : `translateY(460px) translateZ(-320px) rotateX(-70deg) rotateZ(${off * -10}deg)`
+                        ? `translateY(${-460 * colScale}px) translateZ(-320px) rotateX(70deg) rotateZ(${off * 10}deg)`
+                        : `translateY(${460 * colScale}px) translateZ(-320px) rotateX(-70deg) rotateZ(${off * -10}deg)`
                     return (
                       <div
                         key={`${type.tag}-${s}`}
@@ -1622,7 +1817,7 @@ export default function LandingPage() {
               <h2 className="lp-ring-title lp-serif">Every world, one turn of the shelf.</h2>
             </div>
             <div ref={ringRef} className="lp-ring" aria-hidden="true">
-              {RING_POSTERS.map((url, i) => (
+              {ringPosters.map((url, i) => (
                 <div key={url} ref={el => { ringItemRefs.current[i] = el }} className="lp-ring-item">
                   <img src={url} alt="" draggable={false} loading="lazy" decoding="async" />
                 </div>

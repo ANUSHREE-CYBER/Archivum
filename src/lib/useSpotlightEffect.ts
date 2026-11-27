@@ -1,5 +1,11 @@
 import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
+import { IS_TOUCH } from './touch'
+
+// Touch devices, while no finger is down: the spotlight drifts on its own in
+// a slow figure-eight (one loop per 8s) so the hero still reads as a lit room
+// being explored, instead of a dark screen waiting for a touch.
+const DRIFT_PERIOD_MS = 8000
 
 // Overlay alpha when fully dark. The landing hero starts here and fades
 // toward 0 as the visitor scrolls in ("the lights come up").
@@ -64,12 +70,35 @@ function useSpotlightEffect(config: SpotlightConfig = {}): RefObject<HTMLCanvasE
       targetPos.current = { x: e.clientX - rect.left, y: e.clientY - rect.top }
     }
 
+    // Touch: the spotlight follows the finger while it's down. (Mobile
+    // browsers also fire a mousemove after a tap; with this in charge on
+    // touch devices that one is simply ignored.)
+    let touching = false
+    const handleTouch = (e: TouchEvent) => {
+      const t = e.touches[0]
+      if (!t) return
+      touching = true
+      const rect = canvas.getBoundingClientRect()
+      targetPos.current = { x: t.clientX - rect.left, y: t.clientY - rect.top }
+    }
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length === 0) touching = false
+    }
+
     // Whether the last frame drew anything. Once the overlay has faded out
     // and the canvas is clear, there's no need to keep clearing a
     // full-screen canvas every frame.
     let drewLast = true
 
     const render = () => {
+      // Figure-eight (a 1:2 Lissajous curve) around the middle of the hero
+      if (IS_TOUCH && !touching) {
+        const a = (performance.now() / DRIFT_PERIOD_MS) * Math.PI * 2
+        targetPos.current = {
+          x: canvas.width / 2 + Math.sin(a) * canvas.width * 0.28,
+          y: canvas.height / 2 + Math.sin(a * 2) * canvas.height * 0.14,
+        }
+      }
       spotlightPos.current.x = lerp(spotlightPos.current.x, targetPos.current.x, fadeSpeed)
       spotlightPos.current.y = lerp(spotlightPos.current.y, targetPos.current.y, fadeSpeed)
 
@@ -147,12 +176,25 @@ function useSpotlightEffect(config: SpotlightConfig = {}): RefObject<HTMLCanvasE
 
     resizeCanvas()
     window.addEventListener('resize', resizeCanvas)
-    document.addEventListener('mousemove', handleMouseMove, { passive: true })
+    if (IS_TOUCH) {
+      document.addEventListener('touchstart', handleTouch, { passive: true })
+      document.addEventListener('touchmove', handleTouch, { passive: true })
+      document.addEventListener('touchend', handleTouchEnd, { passive: true })
+      document.addEventListener('touchcancel', handleTouchEnd, { passive: true })
+      // start where the drift starts rather than easing in from the corner
+      spotlightPos.current = { x: canvas.width / 2, y: canvas.height / 2 }
+    } else {
+      document.addEventListener('mousemove', handleMouseMove, { passive: true })
+    }
     render()
 
     return () => {
       window.removeEventListener('resize', resizeCanvas)
       document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('touchstart', handleTouch)
+      document.removeEventListener('touchmove', handleTouch)
+      document.removeEventListener('touchend', handleTouchEnd)
+      document.removeEventListener('touchcancel', handleTouchEnd)
       if (animationFrame.current !== null) {
         cancelAnimationFrame(animationFrame.current)
       }
