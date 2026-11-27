@@ -75,6 +75,15 @@
   --modal-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9);
   /* page scrim behind modals — a plain tint, never a backdrop-filter */
   --scrim: rgba(0, 0, 0, 0.4);
+  /* legibility halo on text laid straight over the Quiet wall; light mode
+     sits on paper and needs none */
+  --text-halo: 0 1px 6px rgba(8, 8, 8, 0.9);
+  --text-halo-soft: 0 1px 8px rgba(8, 8, 8, 0.8);
+  /* resting shadow under a shelf card: none on black, a soft drop on paper */
+  --card-shadow: none;
+  --rating-color: rgba(183, 110, 121, 0.8);
+  --ring-fill: rgba(183, 110, 121, 0.14);
+  color-scheme: dark;
 }
 
 /* Warm paper. Status badge and type-dot colours are not here: they mean the
@@ -92,9 +101,14 @@ html.light {
   --color-text: #1E1A17;
   --color-text-warm: #3A332E;
   --color-text-muted: #6E655D;
-  --color-text-faint: #8C8279;
+  /* The spec's #8C8279 is 3.2:1 on the page — under AA for the small labels
+     this colour is used for. #72685F is 4.7:1. */
+  --color-text-faint: #72685F;
   --color-accent: #9A4E5A;
-  --color-accent-light: #C98A93;
+  /* Hover fill for accent buttons. The spec keeps #C98A93 here, but the
+     light theme's cream button text is 2.6:1 on it; going darker on hover
+     keeps the label readable (5.5:1 → 7.5:1). */
+  --color-accent-light: #7E3D48;
   --color-accent-dark: #7E3D48;
   --color-accent-pale: #7E3D48;
   --color-accent-text: #7E3D48;
@@ -115,6 +129,12 @@ html.light {
   --glass-modal-border: rgba(60, 40, 30, 0.1);
   --modal-shadow: 0 40px 90px -30px rgba(60, 40, 30, 0.45);
   --scrim: rgba(60, 40, 30, 0.25);
+  --text-halo: none;
+  --text-halo-soft: none;
+  --card-shadow: 0 14px 26px -12px rgba(60, 40, 30, 0.45);
+  --rating-color: #7E3D48;
+  --ring-fill: rgba(154, 78, 90, 0.12);
+  color-scheme: light;
 }
 
 @layer base {
@@ -399,7 +419,7 @@ html[data-theme-swapping] *:not(.theme-toggle-icon) {
   letter-spacing: 0.02em;
   color: var(--color-text);
   white-space: nowrap;
-  text-shadow: 0 1px 6px rgba(var(--bg-rgb), 0.9);
+  text-shadow: var(--text-halo);
   transition: font-size 0.25s ease;
 }
 .vault-header.is-collapsed .vault-header-title {
@@ -436,7 +456,7 @@ html[data-theme-swapping] *:not(.theme-toggle-icon) {
   background: transparent;
   color: var(--color-text-muted);
   font-size: 12px;
-  text-shadow: 0 1px 6px rgba(var(--bg-rgb), 0.9);
+  text-shadow: var(--text-halo);
   transition: all 0.2s ease;
 }
 .count-chip:hover {
@@ -1196,7 +1216,7 @@ button.search-result-pill:disabled {
   letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--color-text-muted);
-  text-shadow: 0 1px 6px rgba(var(--bg-rgb), 0.9);
+  text-shadow: var(--text-halo);
 }
 .shelf-heading-dot {
   width: 7px;
@@ -2276,6 +2296,68 @@ button.search-result-pill:disabled {
   background-repeat: no-repeat;
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+/* ── Quiet wall (QuietWallBackground) ──────────────────────────────────────
+   The track's opacity, each tile's filter and the three overlays live here
+   so the theme can change them; the component only moves the track. */
+.qw-track {
+  opacity: 0.16;
+}
+.qw-tile {
+  filter: grayscale(1) blur(2px) brightness(0.8);
+}
+.qw-fade {
+  background: linear-gradient(180deg, #080808 0%, rgba(8, 8, 8, 0.8) 40%, rgba(8, 8, 8, 0.6) 70%, rgba(8, 8, 8, 0.9) 100%);
+}
+/* extra darkness behind the card area */
+.qw-center {
+  background: radial-gradient(ellipse 60% 70% at 50% 55%, rgba(8, 8, 8, 0.85) 0%, transparent 80%);
+}
+/* faint rose floor glow */
+.qw-glow {
+  background: radial-gradient(ellipse at 50% 100%, rgba(183, 110, 121, 0.12) 0%, transparent 55%);
+}
+/* Light: the ghost wall. Much fainter, no brightness cut (on paper it would
+   only darken the tiles into smudges), a top fade into the page colour and
+   a paper wash behind the cards instead of the dark overlays, no glow. */
+html.light .qw-track {
+  opacity: 0.09;
+}
+html.light .qw-tile {
+  filter: grayscale(1) blur(2px);
+}
+html.light .qw-fade {
+  background: linear-gradient(180deg, #F3EDE4 0%, transparent 30%);
+}
+html.light .qw-center {
+  background: radial-gradient(ellipse 60% 70% at 50% 55%, rgba(243, 237, 228, 0.85) 0%, transparent 80%);
+}
+html.light .qw-glow {
+  display: none;
+}
+
+/* ── Light-mode adjustments ────────────────────────────────────────────────
+   Most of light mode is just the variables above. These are the places
+   where the same value can't serve both themes. */
+/* .85 lets the wall read through as grey; on paper the header should read
+   as the page */
+html.light .app-header {
+  background: rgba(var(--bg-rgb), 0.9);
+}
+/* Shadows tuned for black would be heavy brown smears on paper */
+html.light .vault-drawer {
+  box-shadow: inset 0 7px 10px -9px rgba(60, 40, 30, 0.25);
+}
+html.light .dropdown-menu,
+html.light .quick-menu {
+  box-shadow: 0 10px 28px -8px rgba(60, 40, 30, 0.22);
+}
+/* Layer 2 of a shelf card carries the resting shadow, so it can't collide
+   with Framer Motion, which owns the inner card's inline box-shadow for the
+   hover glow */
+.card-tilt {
+  box-shadow: var(--card-shadow);
 }
 
 /* Cursor overrides — unlayered so they beat all Tailwind layers */

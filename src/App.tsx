@@ -80,7 +80,10 @@ function App() {
   // effect, not a plain one, so the class lands in the same commit as the
   // re-render — ThemeToggle's flushSync relies on that for the snapshot.
   useLayoutEffect(() => {
-    document.documentElement.classList.toggle('light', !!session && theme === 'light')
+    const light = !!session && theme === 'light'
+    document.documentElement.classList.toggle('light', light)
+    // browser chrome (mobile address bar, PWA title bar) follows the page
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#F3EDE4' : '#080808')
   }, [session, theme])
 
   // Hysteresis band: collapse on the way down at 96px, expand on the way back
@@ -140,6 +143,7 @@ function App() {
     <>
       <RingCursor />
       <Toaster
+        theme={theme}
         position="bottom-right"
         duration={3000}
         toastOptions={{

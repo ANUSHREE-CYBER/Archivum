@@ -158,7 +158,7 @@ function EmptyState() {
       >
         <p
           className="text-sm text-center"
-          style={{ color: 'var(--color-text-muted)', textShadow: '0 1px 8px rgba(var(--bg-rgb), 0.8)' }}
+          style={{ color: 'var(--color-text-muted)', textShadow: 'var(--text-halo-soft)' }}
         >
           Your vault is empty. Add your first entry.
         </p>
@@ -178,7 +178,7 @@ function FetchErrorState({ message, onRetry }: { message: string; onRetry: () =>
       >
         <p
           className="text-sm text-center"
-          style={{ color: 'var(--color-danger)', textShadow: '0 1px 8px rgba(var(--bg-rgb), 0.8)' }}
+          style={{ color: 'var(--color-danger)', textShadow: 'var(--text-halo-soft)' }}
         >
           {message}
         </p>
@@ -428,7 +428,7 @@ function EntryCard({ entry, onClick, registerReveal, selectionMode, selected, on
           {entry.rating !== null && (
             <span
               className="text-xs font-medium flex items-center gap-1"
-              style={{ color: 'rgba(var(--accent-rgb), 0.8)' }}
+              style={{ color: 'var(--rating-color)' }}
             >
               <span aria-hidden="true" style={{ fontSize: 10 }}>★</span>
               {entry.rating}

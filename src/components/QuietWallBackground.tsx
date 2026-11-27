@@ -22,7 +22,8 @@ const SCROLL_COUPLING = 0.1
 // a floor tilted away from the viewer, drifting slowly into the distance under
 // three darkening overlays. It is meant to be texture, not content — the cards
 // must always win, so if it ever reads as too present, lower the track's
-// opacity (0.16) rather than touching the overlays.
+// opacity (.qw-track in index.css: 0.16 dark, 0.09 light) rather than touching
+// the overlays.
 //
 // Same slot as the old aurora: fixed, behind everything, no pointer events.
 // Motion is one rAF loop writing a single transform to the track node.
@@ -97,11 +98,13 @@ function QuietWallBackground({ posters, scrollRef }: {
       >
         <div
           ref={trackRef}
+          // opacity (and each tile's filter) are in index.css as .qw-track /
+          // .qw-tile, so html.light can swap in the ghost-wall values
+          className="qw-track"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
             gap: GAP,
-            opacity: 0.16,
             willChange: 'transform',
           }}
         >
@@ -116,16 +119,18 @@ function QuietWallBackground({ posters, scrollRef }: {
               // it's rasterised once into the track's layer, and each frame
               // only moves the layer. On the track itself it was re-applied
               // to a 220vw-wide surface every frame.
-              style={{ display: 'block', width: '100%', aspectRatio: '2/3', objectFit: 'cover', borderRadius: 8, filter: 'grayscale(1) blur(2px) brightness(0.8)' }}
+              className="qw-tile"
+              style={{ display: 'block', width: '100%', aspectRatio: '2/3', objectFit: 'cover', borderRadius: 8 }}
             />
           ))}
         </div>
       </div>
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, #080808 0%, rgba(8,8,8,0.8) 40%, rgba(8,8,8,0.6) 70%, rgba(8,8,8,0.9) 100%)' }} />
-      {/* extra darkness behind the card area */}
-      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 60% 70% at 50% 55%, rgba(8,8,8,0.85) 0%, transparent 80%)' }} />
-      {/* faint rose floor glow */}
-      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 100%, rgba(183,110,121,0.12) 0%, transparent 55%)' }} />
+      {/* Overlays, values per theme in index.css. Dark: a vertical fade,
+          extra darkness behind the card area, a faint rose floor glow.
+          Light: a top fade and a paper-coloured centre wash; no glow. */}
+      <div className="qw-fade absolute inset-0" />
+      <div className="qw-center absolute inset-0" />
+      <div className="qw-glow absolute inset-0" />
     </div>
   )
 }

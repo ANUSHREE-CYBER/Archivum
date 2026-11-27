@@ -71,7 +71,7 @@ function RingCursor() {
       const size = next === 'card' ? 64 : next === 'hover' ? 46 : 34
       ring!.style.width = ring!.style.height = `${size}px`
       ring!.style.margin = `${-size / 2}px 0 0 ${-size / 2}px`
-      ring!.style.backgroundColor = next === 'plain' ? 'transparent' : 'rgba(var(--accent-rgb), 0.14)'
+      ring!.style.backgroundColor = next === 'plain' ? 'transparent' : 'var(--ring-fill)'
       label!.style.opacity = next === 'card' ? '1' : '0'
       dot!.style.opacity = visible && next !== 'card' ? '1' : '0'
     }
