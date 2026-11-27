@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { supabase } from '../lib/supabase'
@@ -11,6 +12,9 @@ import { STATUS_COLORS, STATUS_TEXT_COLORS } from '../lib/statusColors'
 import { TYPE_DOT_COLORS, TYPE_LABELS } from '../lib/typeColors'
 import { progressKeys, readProgress } from '../lib/progress'
 import ContinueStage from './ContinueStage'
+import ContinueHero from './ContinueHero'
+import BottomSheet from './BottomSheet'
+import { useIsPhone } from '../lib/useIsPhone'
 import CoverFallback from './CoverFallback'
 import { useTilt } from '../lib/useTilt'
 import { sharpPoster } from '../lib/utils'
@@ -237,7 +241,12 @@ function progressPercent(entry: EditableEntry): number | null {
 //      transform for layout/exit animations.
 // Merging any two of these makes one clobber the other (a delayed tilt, a
 // tilt wiped by FM, a reveal that replays on layout) — keep them separate.
-function EntryCard({ entry, onClick, registerReveal, selectionMode, selected, onToggleSelect, onQuickStatus }: {
+// How long a finger has to rest on a card before it enters Curate, and how
+// far it may wander before the press counts as a scroll instead
+const LONG_PRESS_MS = 500
+const LONG_PRESS_SLOP = 10
+
+function EntryCard({ entry, onClick, registerReveal, selectionMode, selected, onToggleSelect, onQuickStatus, onLongPress }: {
   entry: EditableEntry
   onClick: () => void
   // Hands the reveal wrapper to the section's shared IntersectionObserver
@@ -246,6 +255,8 @@ function EntryCard({ entry, onClick, registerReveal, selectionMode, selected, on
   selected?: boolean
   onToggleSelect?: () => void
   onQuickStatus?: (next: string) => void
+  // Touch only: a 500ms press enters Curate with this card selected
+  onLongPress?: () => void
 }) {
   const [imgError, setImgError] = useState(false)
   const [statusMenuOpen, setStatusMenuOpen] = useState(false)
@@ -260,7 +271,45 @@ function EntryCard({ entry, onClick, registerReveal, selectionMode, selected, on
     disabled: selectionMode,
   })
 
+  // Long press. A timer starts on a touch pointerdown; moving more than 10px
+  // (the row scrolling sideways, the page scrolling) or lifting the finger
+  // first cancels it. When it fires, the tap that ends the press must not
+  // also open the card or toggle it straight back off, hence the flag.
+  const pressRef = useRef<{ timer: number; x: number; y: number } | null>(null)
+  const longPressedRef = useRef(false)
+  function cancelPress() {
+    if (!pressRef.current) return
+    window.clearTimeout(pressRef.current.timer)
+    pressRef.current = null
+  }
+  function handlePointerDown(e: React.PointerEvent) {
+    if (e.pointerType !== 'touch' || !onLongPress || selectionMode) return
+    longPressedRef.current = false
+    const timer = window.setTimeout(() => {
+      pressRef.current = null
+      longPressedRef.current = true
+      navigator.vibrate?.(10)
+      onLongPress()
+    }, LONG_PRESS_MS)
+    pressRef.current = { timer, x: e.clientX, y: e.clientY }
+  }
+  function handlePointerMove(e: React.PointerEvent) {
+    const p = pressRef.current
+    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > LONG_PRESS_SLOP) cancelPress()
+  }
+  // A card unmounting mid-press (deleted, filtered out) mustn't fire later
+  useEffect(() => {
+    const press = pressRef
+    return () => {
+      if (press.current) window.clearTimeout(press.current.timer)
+    }
+  }, [])
+
   function handleActivate() {
+    if (longPressedRef.current) {
+      longPressedRef.current = false
+      return
+    }
     if (selectionMode) onToggleSelect?.()
     else onClick()
   }
@@ -293,6 +342,14 @@ function EntryCard({ entry, onClick, registerReveal, selectionMode, selected, on
         transition: { duration: 0.3, ease: 'easeOut' },
       }}
       onClick={handleActivate}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={cancelPress}
+      onPointerCancel={cancelPress}
+      // Android raises a context menu on a long press; this one is ours
+      onContextMenu={e => {
+        if (pressRef.current || longPressedRef.current) e.preventDefault()
+      }}
       onKeyDown={e => {
         if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
           e.preventDefault()
@@ -468,7 +525,7 @@ const REVEAL_STAGGER_CAP = 8
 // The class is added straight to the DOM rather than through state, so a
 // reveal never re-renders the card.
 function VaultSection({
-  label, type, entries, selectionMode, selectedIds, onEdit, onToggleSelect, onQuickStatus,
+  label, type, entries, selectionMode, selectedIds, onEdit, onToggleSelect, onQuickStatus, onLongPress,
 }: {
   label: string
   type: Tab
@@ -478,6 +535,7 @@ function VaultSection({
   onEdit: (entry: EditableEntry) => void
   onToggleSelect: (id: string) => void
   onQuickStatus: (entry: EditableEntry, next: string) => void
+  onLongPress?: (entry: EditableEntry) => void
 }) {
   const sectionRef = useRef<HTMLElement>(null)
   const observerRef = useRef<IntersectionObserver | null>(null)
@@ -537,6 +595,7 @@ function VaultSection({
               selected={selectedIds.has(entry.id)}
               onToggleSelect={() => onToggleSelect(entry.id)}
               onQuickStatus={next => onQuickStatus(entry, next)}
+              onLongPress={onLongPress && (() => onLongPress(entry))}
             />
           ))}
         </AnimatePresence>
@@ -625,7 +684,8 @@ function SkeletonCard() {
 // when the real stage arrives
 function SkeletonStage() {
   return (
-    <div className="skeleton-shimmer" style={{ margin: '8px 24px 34px', minHeight: 440, borderRadius: 18 }} />
+    // geometry in .skeleton-stage, so the phone layout can make it the hero's
+    <div className="skeleton-shimmer skeleton-stage" />
   )
 }
 
@@ -660,6 +720,8 @@ export default function EntryList({
   const [confirmingBulkDelete, setConfirmingBulkDelete] = useState(false)
   const [bulkDeleting, setBulkDeleting]       = useState(false)
   const [bulkDeleteError, setBulkDeleteError] = useState('')
+  const [filterOpen, setFilterOpen]           = useState(false)
+  const isPhone = useIsPhone()
 
   useEffect(() => {
     let cancelled = false
@@ -833,6 +895,12 @@ export default function EntryList({
     })
   }
 
+  // Phones: a long press on any card enters Curate with that card selected
+  function enterSelectionWith(entry: EditableEntry) {
+    setSelectionMode(true)
+    setSelectedIds(new Set([entry.id]))
+  }
+
   function exitSelectionMode() {
     setSelectionMode(false)
     setSelectedIds(new Set())
@@ -880,6 +948,8 @@ export default function EntryList({
   const shelvesRef = useRef<HTMLDivElement>(null)
   useShelfParallax(shelvesRef, !loading && sections.length > 0)
 
+  const activeFilters = (statusFilter ? 1 : 0) + (genreFilter ? 1 : 0)
+
   const countChips = useMemo(() => {
     const completed  = entries.filter(e => e.status === 'completed').length
     const inProgress = entries.filter(e => e.status === 'in_progress').length
@@ -922,6 +992,19 @@ export default function EntryList({
         </div>
 
         <div className="vault-header-controls">
+          {/* Phones: Status and Genre collapse into one Filter pill that opens
+              a sheet with the same choices as chips */}
+          {isPhone ? (
+            <button
+              onClick={() => setFilterOpen(true)}
+              className={`vault-control filter-pill cursor-pointer${activeFilters > 0 ? ' is-active' : ''}`}
+              aria-haspopup="dialog"
+            >
+              <StatusIcon />
+              Filter
+              {activeFilters > 0 && <span className="filter-pill-count">{activeFilters}</span>}
+            </button>
+          ) : (<>
           <FilterControl active={statusFilter !== ''} onClear={() => setStatusFilter('')} label="status">
             <Dropdown
               ariaLabel="Filter by status"
@@ -943,8 +1026,11 @@ export default function EntryList({
               />
             </FilterControl>
           )}
+          </>)}
 
-          <div className="flex gap-2 items-center">
+          {/* On phones, Curate's controls move to the bar above the tab bar
+              once it's on; only the button that turns it on stays here */}
+          {!(isPhone && selectionMode) && <div className="flex gap-2 items-center">
           {confirmingBulkDelete ? (
             <>
               <span className="text-xs" style={{ color: 'var(--color-danger)' }}>
@@ -994,7 +1080,7 @@ export default function EntryList({
               Curate
             </button>
           )}
-          </div>
+          </div>}
 
           <button onClick={onToggleAdd} className="vault-add-btn cursor-pointer">
             {showAdd ? 'Close' : '+ Archive'}
@@ -1015,6 +1101,12 @@ export default function EntryList({
         <FetchErrorBanner message={fetchError} onRetry={() => setRetryTick(t => t + 1)} />
       )}
 
+      {/* Phones: the full-bleed hero takes the stage's place, directly under
+          the header, with the ornament rule after it */}
+      {isPhone && !loading && inProgress.length > 0 && !statusFilter && !genreFilter && (
+        <ContinueHero entries={inProgress} onOpen={setEditing} onBump={bumpProgress} />
+      )}
+
       <OrnamentDivider />
 
       {loading && (
@@ -1032,7 +1124,7 @@ export default function EntryList({
           : <EmptyState />
       )}
 
-      {!loading && inProgress.length > 0 && !statusFilter && !genreFilter && (
+      {!isPhone && !loading && inProgress.length > 0 && !statusFilter && !genreFilter && (
         <ContinueStage entries={inProgress} onOpen={setEditing} onBump={bumpProgress} />
       )}
 
@@ -1060,10 +1152,103 @@ export default function EntryList({
               onEdit={setEditing}
               onToggleSelect={toggleSelect}
               onQuickStatus={quickSetStatus}
+              onLongPress={isPhone ? enterSelectionWith : undefined}
             />
           ))}
         </div>
       ))}
+
+      {/* Curate's bar on phones, just above the tab bar's raised Add.
+          Portaled to <body> so it's positioned against the viewport no matter
+          what the view wrapper's transform is doing mid-crossfade. */}
+      {isPhone && selectionMode && createPortal(
+        <div className="bulk-bar" role="region" aria-label="Curate">
+          {confirmingBulkDelete ? (
+            <>
+              <span className="bulk-bar-text is-danger">
+                Delete {selectedIds.size} {selectedIds.size === 1 ? 'entry' : 'entries'}? This can't be undone.
+              </span>
+              <button onClick={() => setConfirmingBulkDelete(false)} disabled={bulkDeleting} className="vault-control disabled:opacity-50">
+                Cancel
+              </button>
+              <button onClick={handleBulkDelete} disabled={bulkDeleting} className="vault-control is-danger disabled:opacity-50">
+                {bulkDeleting ? 'Deleting…' : 'Delete'}
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="bulk-bar-text">
+                {selectedIds.size === 0 ? 'Tap cards to select' : `${selectedIds.size} selected`}
+              </span>
+              {selectedIds.size > 0 && (
+                <button onClick={() => setConfirmingBulkDelete(true)} className="vault-control is-danger">
+                  Delete
+                </button>
+              )}
+              <button onClick={exitSelectionMode} className="vault-control">
+                Done
+              </button>
+            </>
+          )}
+        </div>,
+        document.body,
+      )}
+
+      {isPhone && (
+        <BottomSheet open={filterOpen} onClose={() => setFilterOpen(false)} labelledBy="filter-sheet-title">
+          <h2 id="filter-sheet-title" className="sheet-title">Filter</h2>
+          <span className="sheet-label">Status</span>
+          <div className="sheet-chips">
+            {[{ value: '', label: 'All' }, ...STATUS_FILTER_OPTIONS].map(o => (
+              <button
+                key={o.value || 'all'}
+                type="button"
+                onClick={() => setStatusFilter(o.value)}
+                className={`sheet-chip${statusFilter === o.value ? ' is-on' : ''}`}
+                aria-pressed={statusFilter === o.value}
+              >
+                {o.value && <span className="sheet-chip-dot" style={{ background: STATUS_COLORS[o.value] }} />}
+                {o.label}
+              </button>
+            ))}
+          </div>
+          {genres.length > 0 && (
+            <>
+              <span className="sheet-label">Genre</span>
+              <div className="sheet-chips">
+                {['', ...genres].map(g => (
+                  <button
+                    key={g || 'all'}
+                    type="button"
+                    onClick={() => setGenreFilter(g)}
+                    className={`sheet-chip${genreFilter === g ? ' is-on' : ''}`}
+                    aria-pressed={genreFilter === g}
+                  >
+                    {g || 'All'}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <div className="sheet-footer">
+            {activeFilters > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('')
+                  setGenreFilter('')
+                }}
+                className="sheet-btn"
+              >
+                Clear
+              </button>
+            )}
+            <button type="button" onClick={() => setFilterOpen(false)} className="sheet-btn is-primary">
+              Done
+            </button>
+          </div>
+        </BottomSheet>
+      )}
 
       {editing && (
         <EntryEditModal
