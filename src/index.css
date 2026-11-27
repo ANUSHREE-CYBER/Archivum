@@ -2378,6 +2378,135 @@ html.light .quick-menu {
   box-shadow: var(--card-shadow);
 }
 
+/* ── Phone shell (≤ 640px; same number as useIsPhone) ──────────────────────
+   viewport-fit=cover lets the page run under the notch and home indicator,
+   so everything that touches a screen edge adds that edge's safe-area
+   inset. Tablets (641–1024) keep the desktop layout. */
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: calc(64px + env(safe-area-inset-bottom));
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* a tint, no backdrop-filter — see BottomTabBar */
+  background: rgba(12, 12, 12, 0.92);
+  border-top: 1px solid var(--color-border);
+}
+html.light .tab-bar {
+  background: rgba(251, 248, 243, 0.92);
+}
+.tab-bar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, color 0.2s ease;
+}
+.tab-bar-btn.is-active {
+  color: var(--color-accent-pale);
+  font-weight: 600;
+}
+/* accent-pale is the darker wine in light; the spec wants the accent here */
+html.light .tab-bar-btn.is-active {
+  color: var(--color-accent);
+}
+.tab-bar-add-slot {
+  display: flex;
+  justify-content: center;
+}
+/* Raised out of the bar; the 6px ring in the page colour cuts it free of
+   the bar's top edge */
+.tab-bar-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-top: -26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: 0 10px 26px -8px rgba(183, 110, 121, 0.8), 0 0 0 6px var(--color-background);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease;
+}
+.tab-bar-btn:active,
+.tab-bar-add:active {
+  transform: scale(0.92);
+}
+
+/* Log out, moved to the bottom of Stats on phones */
+.stats-signout {
+  display: flex;
+  justify-content: center;
+  padding: 0 24px 32px;
+}
+.stats-signout-btn {
+  min-height: 44px;
+  padding: 0 28px;
+  border: 1px solid var(--color-border-hover);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.stats-signout-btn:active {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding:
+      calc(10px + env(safe-area-inset-top))
+      calc(14px + env(safe-area-inset-right))
+      10px
+      calc(18px + env(safe-area-inset-left));
+  }
+  .app-wordmark {
+    font-size: 17px;
+  }
+  .theme-toggle {
+    width: 40px;
+    height: 40px;
+  }
+  /* clears the tab bar (64) plus the raised Add's overhang */
+  .app-main {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  /* + Archive's job is the tab bar's Add on phones */
+  .vault-header-controls .vault-add-btn {
+    display: none;
+  }
+  /* iOS zooms the page into any focused input under 16px. The classes are
+     listed because a bare element selector loses to the 13–14px class rules
+     those inputs already have. */
+  input,
+  textarea,
+  select,
+  .add-search-input,
+  .modal-input,
+  .detail-modal-fields .modal-input,
+  .vault-input {
+    font-size: 16px;
+  }
+}
+
 /* Cursor overrides — unlayered so they beat all Tailwind layers */
 * {
   cursor: none !important;

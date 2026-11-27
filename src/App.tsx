@@ -10,6 +10,8 @@ import type { EditableEntry } from './components/EntryEditModal'
 import RingCursor from './components/RingCursor'
 import QuietWallBackground from './components/QuietWallBackground'
 import ThemeToggle from './components/ThemeToggle'
+import BottomTabBar from './components/BottomTabBar'
+import { useIsPhone } from './lib/useIsPhone'
 import type { Theme } from './lib/theme'
 
 // Stats is still loaded on demand: most sessions never open it. Recharts is
@@ -41,6 +43,7 @@ function App() {
   // Always opens dark: no localStorage, no prefers-color-scheme. Light lasts
   // for the visit; a reload or signing out goes back to dark.
   const [theme, setTheme] = useState<Theme>('dark')
+  const isPhone = useIsPhone()
 
   // The backdrop's poster wall is built from the user's own posters
   const backdropPosters = useMemo(
@@ -94,6 +97,24 @@ function App() {
     setHeaderCollapsed(prev => (prev ? y > 40 : y > 96))
   }
 
+  // The two views share one scroll container. Switching swaps the content
+  // out from under it, so reset both the position and the collapse state
+  // rather than landing in the new view mid-scroll with a header collapsed
+  // for a page that's gone. Used by the header's segmented control and the
+  // phone tab bar.
+  function switchView(view: 'library' | 'stats') {
+    setActiveView(view)
+    mainRef.current?.scrollTo({ top: 0 })
+    setHeaderCollapsed(false)
+  }
+
+  // The phone tab bar's Add. From Stats it goes to the Library first, since
+  // that's where the drawer lives. (Phase 6 swaps the drawer for a sheet.)
+  function handlePhoneAdd() {
+    if (activeView !== 'library') switchView('library')
+    if (!showAdd) handleToggleAdd()
+  }
+
   // The +Add button rides along in the collapsed header, but the drawer it
   // opens sits at the top of the page — tapping it from 2000px down would
   // otherwise open a panel nowhere near the viewport. Opening returns to the
@@ -132,6 +153,18 @@ function App() {
 
   if (loading) return null
 
+  const footer = (
+    <footer
+      className="app-footer px-6 py-2 text-xs text-center"
+      style={{
+        borderTop: '1px solid var(--color-border)',
+        color: 'var(--color-text-muted)',
+      }}
+    >
+      This product uses the TMDB API but is not endorsed or certified by TMDB. Additional data from AniList and Open Library.
+    </footer>
+  )
+
   if (!session) return (
     <>
       <RingCursor />
@@ -144,7 +177,8 @@ function App() {
       <RingCursor />
       <Toaster
         theme={theme}
-        position="bottom-right"
+        // bottom-right would land under the phone tab bar
+        position={isPhone ? 'top-center' : 'bottom-right'}
         duration={3000}
         toastOptions={{
           style: {
@@ -163,7 +197,7 @@ function App() {
                 slides between the two buttons (left 4 → 100), so switching
                 reads as one thing moving rather than two buttons swapping
                 colours. The buttons sit above it and only change text colour. */}
-            <div className="view-switch" role="tablist" aria-label="View">
+            {!isPhone && <div className="view-switch" role="tablist" aria-label="View">
               <span
                 aria-hidden="true"
                 className="view-switch-indicator"
@@ -174,30 +208,27 @@ function App() {
                   key={view}
                   role="tab"
                   aria-selected={activeView === view}
-                  onClick={() => {
-                    setActiveView(view)
-                    // The two views share one scroll container. Switching swaps
-                    // the content out from under it, so reset both the position
-                    // and the collapse state rather than landing in the new view
-                    // mid-scroll with a header collapsed for a page that's gone.
-                    mainRef.current?.scrollTo({ top: 0 })
-                    setHeaderCollapsed(false)
-                  }}
+                  onClick={() => switchView(view)}
                   className={`view-switch-btn cursor-pointer${activeView === view ? ' is-active' : ''}`}
                 >
                   {view === 'library' ? 'Library' : 'Stats'}
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
+          {/* On phones the header keeps only the wordmark and the theme
+              toggle: Library/Stats move to the tab bar and Log out to the
+              bottom of Stats */}
           <div className="app-header-right">
             <ThemeToggle theme={theme} onChange={setTheme} />
-            <button
-              onClick={() => supabase.auth.signOut()}
-              className="app-logout cursor-pointer"
-            >
-              Log out
-            </button>
+            {!isPhone && (
+              <button
+                onClick={() => supabase.auth.signOut()}
+                className="app-logout cursor-pointer"
+              >
+                Log out
+              </button>
+            )}
           </div>
         </header>
         {/* <main> is the scroll container (not the window), so the collapse
@@ -205,7 +236,7 @@ function App() {
             inside EntryList. Two thresholds, not one: collapsing shortens the
             header, which shortens the page, and a single threshold would sit
             right where that shrink can bounce the content back across it. */}
-        <main ref={mainRef} className="flex-1 overflow-y-auto" onScroll={handleVaultScroll}>
+        <main ref={mainRef} className="app-main flex-1 overflow-y-auto" onScroll={handleVaultScroll}>
           <AnimatePresence mode="wait">
           {activeView === 'library' ? (
             <motion.div
@@ -263,19 +294,22 @@ function App() {
               <Suspense fallback={<StatsFallback />}>
                 <StatsDashboard userId={session.user.id} />
               </Suspense>
+              {isPhone && (
+                <div className="stats-signout">
+                  <button onClick={() => supabase.auth.signOut()} className="stats-signout-btn">
+                    Log out
+                  </button>
+                </div>
+              )}
             </motion.div>
           )}
           </AnimatePresence>
+          {/* Phones: the attribution scrolls with the page instead, since a
+              fixed footer would sit under the tab bar and its raised Add */}
+          {isPhone && footer}
         </main>
-        <footer
-          className="px-6 py-2 text-xs text-center"
-          style={{
-            borderTop: '1px solid var(--color-border)',
-            color: 'var(--color-text-muted)',
-          }}
-        >
-          This product uses the TMDB API but is not endorsed or certified by TMDB. Additional data from AniList and Open Library.
-        </footer>
+        {!isPhone && footer}
+        {isPhone && <BottomTabBar view={activeView} onView={switchView} onAdd={handlePhoneAdd} />}
       </div>
     </>
   )
