@@ -1242,12 +1242,35 @@ button.search-result-pill:disabled {
   height: 1px;
   background: linear-gradient(90deg, var(--color-border), transparent);
 }
+/* Horizontal scrollers must never scroll vertically. overflow-x: auto on its
+   own turns overflow-y into auto too, and transforms count as overflow — so a
+   card still sunk for its reveal, or lifted on hover, made the row scroll up
+   and down under a vertical swipe before the page did. overflow-y: hidden
+   hands every vertical swipe to <main>; overscroll-behavior-x keeps the end of
+   a sideways swipe from turning into a back gesture. The rows' padding is
+   what gives a hovered card's lift, glow and shadow room, since hidden clips
+   at the padding edge (auto clipped there too). */
+.shelf-row,
+.add-results-row,
+.record-timeline,
+.entry-sheet .detail-modal-chips,
+.add-sheet .add-tabs {
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+
+/* Padding sized to the hover state: the 30px lift (+4% at this perspective,
+   6px up) plus the 20px + 3px glow need 36px above and the light theme's card
+   shadow 28px below. The negative margins hand that space back, so the cards
+   sit exactly where they did with the old 14px / 22px. */
 .shelf-row {
   position: relative;
   display: flex;
   gap: 24px;
   overflow-x: auto;
-  padding: 14px 24px 22px;
+  padding: 36px 24px 28px;
+  margin: -22px 0 -6px;
   scroll-snap-type: x proximity;
   scroll-padding: 0 24px;
   scrollbar-width: none;
@@ -2715,12 +2738,14 @@ html.light .sheet {
   display: block;
   margin: 18px 0 10px;
 }
-/* status chips: one row that scrolls sideways, edge to edge */
+/* status chips: one row that scrolls sideways, edge to edge. The selected
+   chip rises 2px and glows 18px below itself; the padding holds that and the
+   negative margins give the space back. */
 .entry-sheet .detail-modal-chips {
   flex-wrap: nowrap;
   overflow-x: auto;
-  margin: 0 -20px;
-  padding: 4px 20px 8px;
+  margin: -4px -20px -12px;
+  padding: 8px 20px 20px;
   scrollbar-width: none;
 }
 .entry-sheet .detail-modal-chips::-webkit-scrollbar {
@@ -3074,9 +3099,12 @@ html.light .hero-info::before {
     padding: 0 18px;
     font-size: 10px;
   }
+  /* 28px below for the light card shadow (no hover lift on touch), handed
+     back by the negative margin so the shelves keep their spacing */
   .shelf-row {
     gap: 12px;
-    padding: 10px 0 14px 18px;
+    padding: 10px 0 28px 18px;
+    margin: 0 0 -14px;
     scroll-snap-type: x mandatory;
     scroll-padding: 0 18px;
     -webkit-overflow-scrolling: touch;
