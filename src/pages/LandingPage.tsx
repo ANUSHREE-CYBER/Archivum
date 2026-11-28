@@ -574,7 +574,7 @@ export default function LandingPage() {
            These three were exported Figma SVGs until the rose gold rebrand.
            The sizes below are the measured metrics of those exports at the
            sizes they were displayed at (logo 130px wide, tagline 500px wide,
-           CTA pill 308x35), so the layout is unchanged. Georgia is a wider,
+           CTA pill 308x35 — now only in the closing chapter), so the layout is unchanged. Georgia is a wider,
            lower-contrast face than the display serif in the artwork, so the
            tracking values are what land it on the same overall width. */
         .lp-serif {
@@ -648,8 +648,6 @@ export default function LandingPage() {
           letter-spacing: 0.2em;
           text-transform: uppercase;
           white-space: nowrap;
-          /* the hero wrapper is pointer-events:none so the spotlight canvas
-             stays interactive underneath it; the CTA has to opt back in */
           pointer-events: auto;
           transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
         }
@@ -663,7 +661,7 @@ export default function LandingPage() {
         .lp-cta-arrow {
           margin-right: -0.2em;
         }
-        /* The hero CTA's exact shell, unpinned from its fixed pill width so it
+        /* The CTA's exact shell, unpinned from its fixed pill width so it
            can fill a container. Must follow .lp-cta to win — same specificity. */
         .lp-cta-block {
           min-width: 0;
@@ -811,12 +809,11 @@ export default function LandingPage() {
           outline-offset: -2px;
         }
 
-        /* ── Scroll invitation under the CTA ──────────────────────────── */
+        /* ── Scroll invitation under the tagline ───────────────────────── */
         .lp-scroll-cue {
           display: inline-flex;
           align-items: center;
           gap: 0.8em;
-          margin-top: -14px;
           background: none;
           border: none;
           padding: 6px 4px;
@@ -922,6 +919,11 @@ export default function LandingPage() {
           /* no backdrop-filter: everything under the nav moves every frame
              on this page, so a blur would be recomputed constantly */
           background: rgba(8, 8, 8, 0.92);
+        }
+        .lp-nav-right {
+          display: flex;
+          align-items: center;
+          gap: 28px;
         }
         .lp-nav-step {
           font-size: 10px;
@@ -1469,19 +1471,27 @@ export default function LandingPage() {
           }
         }
 
-        /* Sign in in the nav: phones only */
+        /* Sign in in the nav. Desktop: a quiet text link in the chapter
+           label's voice, so the nav still reads as one line of small caps.
+           Phones: the pill (see the phone block). */
         .lp-nav-signin {
-          display: none;
-          min-height: 40px;
-          padding: 0 16px;
-          border: 1px solid var(--color-accent);
-          border-radius: 999px;
-          background: transparent;
-          color: var(--color-accent);
-          font-size: 12px;
-          letter-spacing: 0.14em;
+          padding: 6px 2px;
+          border: none;
+          background: none;
+          color: var(--color-text-muted);
+          font-size: 11px;
+          letter-spacing: 0.2em;
           text-transform: uppercase;
           pointer-events: auto;
+          transition: color 0.2s ease;
+        }
+        .lp-nav-signin:hover {
+          color: var(--color-accent);
+        }
+        .lp-nav-signin:focus-visible {
+          outline: 1px solid var(--color-accent);
+          outline-offset: 3px;
+          border-radius: 2px;
         }
 
         /* ── Phones (≤ 640px, same as useIsPhone) ──────────────────────────
@@ -1502,6 +1512,20 @@ export default function LandingPage() {
           .lp-nav-signin {
             display: inline-flex;
             align-items: center;
+            min-height: 40px;
+            padding: 0 16px;
+            border: 1px solid var(--color-accent);
+            border-radius: 999px;
+            color: var(--color-accent);
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 12px;
+            letter-spacing: 0.14em;
+          }
+          .lp-nav-signin:hover {
+            color: var(--color-accent);
+          }
+          .lp-nav-signin:focus-visible {
+            border-radius: 999px;
           }
           .lp-sticky {
             height: 100svh;
@@ -1649,11 +1673,15 @@ export default function LandingPage() {
         {/* ── Navbar: logo, current chapter, reading-progress hairline ── */}
         <nav className="lp-nav">
           <span className="lp-logo lp-serif lp-metal">A<span className="lp-logo-sc">RCHIVUM.</span></span>
-          <span ref={navStepRef} className="lp-nav-step">{CHAPTERS[0]}</span>
-          {/* phones: the chapter label gives way to a way in */}
-          <button type="button" onClick={() => setShowLogin(true)} className="lp-nav-signin lp-serif">
-            Sign in
-          </button>
+          {/* Sign in is how returning users skip the walk-through: a quiet
+              text link before the chapter label on desktop, a pill on phones
+              (where the chapter label is hidden) */}
+          <div className="lp-nav-right">
+            <button type="button" onClick={() => setShowLogin(true)} className="lp-nav-signin">
+              Sign in
+            </button>
+            <span ref={navStepRef} className="lp-nav-step">{CHAPTERS[0]}</span>
+          </div>
           <div className="lp-nav-track" aria-hidden="true">
             <div ref={navBarRef} className="lp-nav-bar" />
           </div>
@@ -1694,11 +1722,9 @@ export default function LandingPage() {
                   One vault for every world you've visited.
                 </h1>
 
-                <button onClick={() => setShowLogin(true)} className="lp-cta lp-serif">
-                  Open your Archive
-                  <span className="lp-cta-arrow" aria-hidden="true">→</span>
-                </button>
-
+                {/* No sign-in button here: the hero invites you in, the
+                    closing chapter is the door. Returning users have the
+                    nav's Sign in. */}
                 <button onClick={() => scrollToProgress(heroRef.current, 0.62)} className="lp-scroll-cue">
                   Scroll to enter
                   <span className="lp-scroll-cue-arrow" aria-hidden="true">↓</span>
