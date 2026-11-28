@@ -50,7 +50,8 @@ interface Props {
   onDeleted: (id: string) => void
 }
 
-function NumField({ label, value, onChange }: {
+function NumField({ name, label, value, onChange }: {
+  name: string
   label: string
   value: number | null
   onChange: (v: number | null) => void
@@ -59,6 +60,7 @@ function NumField({ label, value, onChange }: {
     <label className="modal-field">
       {label}
       <input
+        name={name}
         type="number"
         min={0}
         value={value ?? ''}
@@ -328,22 +330,22 @@ export default function EntryEditModal({ entry, onClose, onSaved, onDeleted }: P
       <div className="detail-modal-fields">
         {isSerial && (
           <>
-            <NumField label="Season"         value={season}        onChange={setSeason} />
-            <NumField label="Episode"        value={episode}       onChange={setEpisode} />
-            <NumField label="Total episodes" value={totalEpisodes} onChange={setTotalEpisodes} />
+            <NumField name="season"        label="Season"         value={season}        onChange={setSeason} />
+            <NumField name="episode"       label="Episode"        value={episode}       onChange={setEpisode} />
+            <NumField name="totalEpisodes" label="Total episodes" value={totalEpisodes} onChange={setTotalEpisodes} />
           </>
         )}
         {isBook && (
           <>
-            <NumField label="Current page" value={currentPage} onChange={setCurrentPage} />
-            <NumField label="Total pages"  value={totalPages}  onChange={setTotalPages} />
+            <NumField name="currentPage" label="Current page" value={currentPage} onChange={setCurrentPage} />
+            <NumField name="totalPages"  label="Total pages"  value={totalPages}  onChange={setTotalPages} />
           </>
         )}
         {isPrint && (
           <>
-            <NumField label="Volume"         value={volume}        onChange={setVolume} />
-            <NumField label="Chapter"        value={chapter}       onChange={setChapter} />
-            <NumField label="Total chapters" value={totalChapters} onChange={setTotalChapters} />
+            <NumField name="volume"        label="Volume"         value={volume}        onChange={setVolume} />
+            <NumField name="chapter"       label="Chapter"        value={chapter}       onChange={setChapter} />
+            <NumField name="totalChapters" label="Total chapters" value={totalChapters} onChange={setTotalChapters} />
           </>
         )}
       </div>

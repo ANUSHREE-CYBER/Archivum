@@ -659,6 +659,7 @@ export default function MediaSearch({ userId, onSaved, vaultKeys, focusSignal = 
           </svg>
           <input
             ref={inputRef}
+            name="search"
             type="text"
             aria-label={`Search ${tabLabel}`}
             placeholder={placeholder}

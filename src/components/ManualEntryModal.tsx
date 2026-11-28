@@ -133,6 +133,7 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
       <label className="modal-field">
         <span>Title <span style={{ color: 'var(--color-danger)' }}>*</span></span>
         <input
+          name="title"
           type="text"
           value={title}
           onChange={e => setTitle(e.target.value)}
@@ -198,6 +199,7 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
         <label className="modal-field">
           Author
           <input
+            name="author"
             type="text"
             value={author}
             onChange={e => setAuthor(e.target.value)}
@@ -211,6 +213,7 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
         <label className="modal-field">
           Year
           <input
+            name="year"
             type="number"
             value={year}
             onChange={e => setYear(e.target.value)}
@@ -221,6 +224,7 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
         <label className="modal-field">
           Poster URL
           <input
+            name="posterUrl"
             type="url"
             value={posterUrl}
             onChange={e => {
@@ -236,6 +240,7 @@ export default function ManualEntryModal({ userId, onClose, onSaved }: Props) {
       <label className="modal-field">
         <span>Genres <span style={{ color: 'var(--color-text-faint)' }}>(comma-separated)</span></span>
         <input
+          name="genres"
           type="text"
           value={genresInput}
           onChange={e => setGenresInput(e.target.value)}

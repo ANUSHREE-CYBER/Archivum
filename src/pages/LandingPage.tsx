@@ -1863,7 +1863,9 @@ export default function LandingPage() {
 
               <form onSubmit={handleSignIn} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <input
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="Email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -1872,7 +1874,9 @@ export default function LandingPage() {
                 />
                 <div className="lp-auth-field">
                   <input
+                    name="password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     placeholder="Password"
                     value={password}
                     onChange={e => setPassword(e.target.value)}

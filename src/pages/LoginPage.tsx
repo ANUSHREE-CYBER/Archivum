@@ -24,6 +24,7 @@ export default function LoginPage() {
           Archivum
         </h1>
         <input
+          name="email"
           type="email"
           placeholder="Email"
           value={email}
@@ -37,6 +38,7 @@ export default function LoginPage() {
           }}
         />
         <input
+          name="password"
           type="password"
           placeholder="Password"
           value={password}
