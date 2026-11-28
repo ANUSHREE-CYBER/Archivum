@@ -23,6 +23,11 @@ import imgSnapped        from '../assets/Posters/snapped.jpg'
 import imgHannibal       from '../assets/Posters/hannibal.jpg'
 import imgGhostInTheShell from '../assets/Posters/ghost-in-the-shell.jpg'
 import imgSalt           from '../assets/Posters/salt.jpg'
+import imgSubtleArt      from '../assets/Posters/subtle-art.jpg'
+import imgPsychologyOfMoney from '../assets/Posters/psychology-of-money.jpg'
+import imgSecondSex      from '../assets/Posters/second-sex.jpg'
+import imgMyBelovedOppressor from '../assets/Posters/my-beloved-oppressor.jpg'
+import imgRemarriedEmpress from '../assets/Posters/remarried-empress.jpg'
 
 // Remote covers used in more than one place (hero collage + Collection stack)
 const ANILIST_BERSERK   = 'https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30002-7EzO7o21jzeF.jpg'
@@ -128,9 +133,9 @@ const COLLECTION_TYPES: { name: string; tag: string; cards: string[] }[] = [
   { name: 'Television',   tag: 'TV',     cards: [imgFriends, imgHannibal, imgTheRookie] },
   { name: 'Korean Drama', tag: 'Kdrama', cards: [imgVigilante, imgVincenzoLocal, imgJudgeFromHell] },
   { name: 'Anime',        tag: 'Anime',  cards: [imgGhostInTheShell, imgDemonSlayer, ANILIST_ONE_PIECE] },
-  { name: 'Literature',   tag: 'Books',  cards: [] },
+  { name: 'Literature',   tag: 'Books',  cards: [imgSubtleArt, imgPsychologyOfMoney, imgSecondSex] },
   { name: 'Manga',        tag: 'Manga',  cards: [imgDeathNoteManga, imgAotManga, ANILIST_BERSERK] },
-  { name: 'Manhwa',       tag: 'Manhwa', cards: [imgSoloLeveling] },
+  { name: 'Manhwa',       tag: 'Manhwa', cards: [imgMyBelovedOppressor, imgSoloLeveling, imgRemarriedEmpress] },
 ]
 
 // The Shelf: sixteen posters stood around a ring (twelve on phones, on a
