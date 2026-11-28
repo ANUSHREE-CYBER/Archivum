@@ -92,21 +92,27 @@ const HERO_POSTERS = POSTERS.map((p, i) => ({
 }))
 
 // Phones get a shorter, lighter fly-through: the 12 posters nearest the front
-// of the collage (the ones that read first), at 0.7× the depth and 0.75× the
-// size — 85–140px posters were built for a desktop-width collage. Same
-// positions, so it's the same room, just fewer things in it.
+// of the collage (the ones that read first), at 0.75× the size — 85–140px
+// posters were built for a desktop-width collage — and spread over 1.5× their
+// depth, so they reach the camera one by one instead of all at once.
 const PHONE_HERO_POSTERS = [...HERO_POSTERS]
   .sort((a, b) => b.z - a.z)
   .slice(0, 12)
-  .map(p => ({ ...p, z: Math.round(p.z * 0.7), width: Math.round(p.width * 0.75) }))
+  .map(p => ({ ...p, z: Math.round(p.z * 1.5), width: Math.round(p.width * 0.75) }))
 
-// Camera travel through the hero, desktop / phone. The phone value is tuned,
-// not scaled: on a narrow screen the perspective throws posters off the sides
-// long before they reach the camera, and at the spec's 1500 the hero was
-// empty by 30%. At 985 the last poster leaves at ~80%, just as the type words
-// start to fade (simulated at 390×844 and confirmed by screenshot).
+// On phones each poster's offset from the centre is pulled in (x × 0.6,
+// y × 0.8). The collage reaches the screen edges, and on a narrow screen the
+// perspective throws edge posters off the sides long before they reach the
+// camera — the hero was down to slivers by 50%.
+const PHONE_SPREAD_X = 0.6
+const PHONE_SPREAD_Y = 0.8
+
+// Camera travel through the hero, desktop / phone. The phone value is tuned
+// together with the depth and spread above, by simulation across 360–430px
+// widths: ≥ 4 posters on screen at 50% hero progress and ≥ 3 at 70%, still
+// passing the camera as the type words fade.
 const CAMERA_END = 2100
-const PHONE_CAMERA_END = 985
+const PHONE_CAMERA_END = 900
 
 // Revealed one by one mid fly-through, centred over the scene
 const TYPE_WORDS = ['Films', '·', 'Series', '·', 'K-drama', '·', 'Anime', '·', 'Books', '·', 'Manga', '·', 'Manhwa']
@@ -378,6 +384,8 @@ export default function LandingPage() {
     let chapterNow = ''
     let ringHidden = false
     let raf = 0
+    const spreadX = isPhone ? PHONE_SPREAD_X : 1
+    const spreadY = isPhone ? PHONE_SPREAD_Y : 1
 
     function onMove(e: PointerEvent) {
       mouse.x = e.clientX
@@ -424,8 +432,8 @@ export default function LandingPage() {
         // in the flat collage — the depth only shows once the camera moves.
         const f = 1 + -p.z / 1000
         const leftPx = p.rightPct !== null ? W - (p.rightPct / 100) * W - p.width : ((p.leftPct ?? 0) / 100) * W
-        const x = (leftPx + p.width / 2 - W / 2) * f
-        const y = (p.topPct / 100 * H + p.width * 0.75 - H / 2) * f
+        const x = (leftPx + p.width / 2 - W / 2) * spreadX * f
+        const y = (p.topPct / 100 * H + p.width * 0.75 - H / 2) * spreadY * f
         const s = 1 + (-p.z / 1000) * 0.55
         const float = I ? Math.sin((t / 1000) / p.duration * Math.PI + p.delay) * 6 : 0
         el.style.transform =
