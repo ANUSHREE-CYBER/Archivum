@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { supabase } from '../lib/supabase'
+import { supabase, signInErrorMessage } from '../lib/supabase'
 import useSpotlightEffect, { SPOTLIGHT_MAX_ALPHA } from '../lib/useSpotlightEffect'
 import { useTilt } from '../lib/useTilt'
 import { STATUS_COLORS, STATUS_TEXT_COLORS } from '../lib/statusColors'
@@ -550,7 +550,7 @@ export default function LandingPage() {
     setLoginError('')
     setLoginLoading(true)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) setLoginError(error.message)
+    if (error) setLoginError(signInErrorMessage(error))
     setLoginLoading(false)
   }
 
