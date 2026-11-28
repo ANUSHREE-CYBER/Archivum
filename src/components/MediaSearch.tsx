@@ -5,7 +5,6 @@ import ManualEntryModal from './ManualEntryModal'
 import { TYPE_DOT_COLORS } from '../lib/typeColors'
 import { useTilt } from '../lib/useTilt'
 
-const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY as string
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w342'
 
 export type Tab = 'movie' | 'tv_show' | 'kdrama' | 'anime' | 'book' | 'manga' | 'manhwa'
@@ -398,10 +397,10 @@ export default function MediaSearch({ userId, onSaved, vaultKeys, focusSignal = 
           const raw = await searchMangaWithFallback(query)
           fetched = raw.map(r => ({ ...r, _tab: activeTab }))
         } else {
-          const endpoint = activeTab === 'movie' ? 'search/movie' : 'search/tv'
-          const res = await fetch(
-            `https://api.themoviedb.org/3/${endpoint}?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=false`
-          )
+          // Through our own /api/tmdb (api/tmdb.ts), which adds the key
+          // server-side so it never ships in the bundle
+          const kind = activeTab === 'movie' ? 'movie' : 'tv'
+          const res = await fetch(`/api/tmdb?type=${kind}&query=${encodeURIComponent(query)}`)
           if (!res.ok) throw new Error('TMDB request failed')
           const data = await res.json()
           let raw = (data.results ?? []) as TmdbResult[]
