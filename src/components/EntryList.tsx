@@ -15,6 +15,7 @@ import ContinueStage from './ContinueStage'
 import ContinueHero from './ContinueHero'
 import BottomSheet from './BottomSheet'
 import { useIsPhone } from '../lib/useIsPhone'
+import { useReservedHeight } from '../lib/useReservedHeight'
 import { IS_TOUCH } from '../lib/touch'
 import CoverFallback from './CoverFallback'
 import { useTilt } from '../lib/useTilt'
@@ -727,6 +728,10 @@ export default function EntryList({
   const [bulkDeleteError, setBulkDeleteError] = useState('')
   const [filterOpen, setFilterOpen]           = useState(false)
   const isPhone = useIsPhone()
+  // Collapsing must not move the page, or the scroll position it was
+  // triggered by moves with it and the header flaps (see the hook)
+  const headerRef = useRef<HTMLDivElement>(null)
+  useReservedHeight(headerRef, collapsed)
 
   useEffect(() => {
     let cancelled = false
@@ -972,7 +977,7 @@ export default function EntryList({
           drawer); the filters and Select live here because their state does.
           Wraps naturally on narrow windows via flex-wrap, same as the toolbar
           it replaced. */}
-      <div className={`vault-header${showAdd ? ' has-drawer' : ''}${collapsed ? ' is-collapsed' : ''}`}>
+      <div ref={headerRef} className={`vault-header${showAdd ? ' has-drawer' : ''}${collapsed ? ' is-collapsed' : ''}`}>
         <div className="vault-header-identity">
           <h1 className="vault-header-title">The Vault</h1>
           {/* Counts are over the whole vault (not the filtered view), and

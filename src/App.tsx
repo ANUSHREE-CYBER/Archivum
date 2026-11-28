@@ -93,8 +93,22 @@ function App() {
   // Hysteresis band: collapse on the way down at 96px, expand on the way back
   // up at 40px. setState with an unchanged boolean is a no-op in React, so this
   // costs one comparison per scroll event and re-renders only on a real flip.
+  // (The band alone can't stop flapping — collapsing must not move the page
+  // either; EntryList's useReservedHeight sees to that.)
+  //
+  // A scroll event that comes with a change in <main>'s height wasn't the
+  // reader scrolling: it's the browser clamping scrollTop as a mobile address
+  // bar shows or hides. Those are skipped rather than allowed to flip the
+  // header.
+  const mainHeight = useRef(0)
   function handleVaultScroll(e: React.UIEvent<HTMLElement>) {
-    const y = e.currentTarget.scrollTop
+    const el = e.currentTarget
+    if (el.clientHeight !== mainHeight.current) {
+      const first = mainHeight.current === 0
+      mainHeight.current = el.clientHeight
+      if (!first) return
+    }
+    const y = el.scrollTop
     setHeaderCollapsed(prev => (prev ? y > 40 : y > 96))
   }
 

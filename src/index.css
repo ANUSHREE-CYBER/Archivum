@@ -384,6 +384,16 @@ html[data-theme-swapping] *:not(.theme-toggle-icon) {
    Collapsed state is driven by the .is-collapsed class from App. Everything
    that moves is a transition on this element or a descendant, so the collapse
    is one 250ms change rather than a re-layout. */
+/* No scroll anchoring in the scroll container. When something above the
+   viewport changes height, anchoring moves scrollTop to keep the content in
+   place — so the header's own collapse changed the very scrollTop that
+   decided it, and on phones (where collapsing removes ~150px) it crossed back
+   over the threshold and flapped. With anchoring off, a resize can never
+   change scrollTop; useReservedHeight keeps the content from moving instead. */
+.app-main {
+  overflow-anchor: none;
+}
+
 .vault-header {
   position: sticky;
   top: 0;
